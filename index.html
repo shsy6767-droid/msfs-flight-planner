@@ -1,860 +1,480 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>aero2sim — Interactive MSFS 2024 Flight Dispatch</title>
-    <style>
-        :root {
-            --bg: #e2e8f0;
-            --card: rgba(255, 255, 255, 0.94);
-            --card-sub: #f8fafc;
-            --border: rgba(15, 23, 42, 0.14);
-            --text: #0f172a;
-            --muted: #64748b;
-            --accent: #eab308;
-            --accent-text: #0f172a;
-            --blue: #0284c7;
-            --green: #10b981;
-            --shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
-        }
-        body.dark {
-            --bg: #070b14;
-            --card: rgba(15, 23, 42, 0.90);
-            --card-sub: rgba(30, 41, 59, 0.72);
-            --border: rgba(148, 163, 184, 0.2);
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-text: #040914;
-            --shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            overflow: hidden;
-            transition: background 0.25s, color 0.25s;
-        }
-        #map { position: absolute; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
 
-        body.dark .leaflet-tile-pane {
-            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(60%);
-        }
-        body:not(.dark) .leaflet-tile-pane {
-            filter: saturate(55%) brightness(102%) contrast(92%);
-        }
+/* ==========================================
+   AERO2SIM 2.0 — PREMIUM DARK UI
+========================================== */
 
-        /* Top Navigation Pill */
-        .top-bar {
-            position: absolute; top: 14px; left: 16px; right: 16px; height: 50px;
-            background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border); border-radius: 14px; padding: 0 14px;
-            z-index: 1000; display: flex; align-items: center; justify-content: space-between;
-            box-shadow: var(--shadow);
-        }
-        .logo { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-        .logo-badge { background: var(--accent); color: var(--accent-text); padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: 800; }
-        .flight-summary {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .pill-tag { background: var(--card-sub); border: 1px solid var(--border); padding: 3px 8px; border-radius: 7px; font-size: 11px; }
-        .top-actions { display: flex; align-items: center; gap: 6px; }
-        .icon-btn {
-            background: var(--card-sub); border: 1px solid var(--border); color: var(--text);
-            padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
-            transition: all 0.15s;
-        }
-        .icon-btn:hover { border-color: var(--blue); }
-        .btn-accent { background: var(--accent); color: var(--accent-text); border: none; font-weight: 700; }
+:root {
+    color-scheme: dark;
+    --bg: #070b13;
+    --card: rgba(12, 19, 32, .94);
+    --card-sub: rgba(20, 31, 49, .92);
+    --border: rgba(148, 180, 215, .17);
+    --text: #edf5ff;
+    --muted: #91a4bd;
+    --accent: #55c7ff;
+    --accent-text: #06111d;
+    --blue: #55c7ff;
+    --green: #42d6a4;
+    --shadow: 0 18px 55px rgba(0,0,0,.48);
+}
 
-        /* Floating Collapsible Cards */
-        .float-card {
-            position: absolute; background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
-            z-index: 900; box-shadow: var(--shadow); font-size: 12px; transition: all 0.2s ease;
-        }
-        .card-header {
-            display: flex; justify-content: space-between; align-items: center;
-            font-weight: 700; font-size: 13px; gap: 8px;
-        }
-        .card-body { margin-top: 10px; }
-        .float-card.collapsed .card-body { display: none; }
-        .collapse-arrow {
-            background: var(--card-sub); border: 1px solid var(--border); color: var(--text);
-            width: 24px; height: 24px; border-radius: 6px; font-size: 10px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-        .collapse-arrow:hover { border-color: var(--blue); color: var(--blue); }
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #34465f transparent;
+}
 
-        /* Left Card: Runways & Wind Diagram */
-        .card-runways { top: 76px; left: 16px; width: 265px; }
-        .tab-group { display: flex; background: var(--card-sub); border-radius: 7px; padding: 2px; border: 1px solid var(--border); }
-        .tab-btn { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: transparent; color: var(--muted); }
-        .tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
-        .rwy-visual {
-            background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
-            height: 136px; margin-top: 8px; display: flex; align-items: center; justify-content: center;
-        }
+body {
+    background: #070b13;
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: .01em;
+}
 
-        /* Center-Left Card: Weather & Charts */
-        .card-weather { top: 76px; left: 293px; width: 320px; }
-        .metar-box {
-            background: var(--card-sub); border: 1px solid var(--border); border-radius: 8px;
-            padding: 7px 9px; margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; line-height: 1.4;
-        }
-        .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-        .chart-link {
-            text-decoration: none; text-align: center; padding: 6px; border-radius: 7px; font-size: 11px; font-weight: 600;
-            background: var(--card-sub); border: 1px solid var(--border); color: var(--blue);
-        }
-        .chart-link:hover { background: var(--blue); color: #fff; }
+#map {
+    background: #080e19;
+}
 
-        /* Right Card: Load, Fuel & Weights */
-        .card-load { top: 76px; right: 16px; width: 295px; }
-        .load-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-        .stat-mini { background: var(--card-sub); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
-        .stat-mini label { font-size: 10px; color: var(--muted); display: block; }
-        .stat-mini strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
-        input[type="range"] { width: 100%; accent-color: var(--blue); margin-top: 4px; }
-        .weight-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+body.dark .leaflet-tile-pane {
+    filter: brightness(67%) saturate(58%) contrast(112%) hue-rotate(175deg);
+}
 
-        /* Bottom Route Pill */
-        .bottom-route {
-            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-            width: min(680px, calc(100vw - 320px)); background: var(--card); backdrop-filter: blur(16px);
-            border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
-            z-index: 950; box-shadow: var(--shadow);
-        }
-        .bottom-route.collapsed .card-body { display: none; }
-        .route-code {
-            background: var(--card-sub); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700;
-            white-space: nowrap; overflow-x: auto;
-        }
+.leaflet-control-zoom a {
+    background: #101c2d !important;
+    color: #eaf4ff !important;
+    border-color: #31445e !important;
+}
 
-        /* New Plan Modal */
-        .modal-backdrop {
-            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
-            z-index: 2000; display: none; align-items: center; justify-content: center;
-        }
-        .modal {
-            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-            width: 440px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px;
-        }
-        .modal input, .modal select {
-            width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
-            background: var(--card-sub); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
-        }
-        .ac-dropdown {
-            background: var(--card); border: 1px solid var(--blue); border-radius: 8px; max-height: 140px;
-            overflow-y: auto; display: none; font-size: 11px; font-family: monospace;
-        }
-        .ac-opt { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border); }
-        .ac-opt:hover { background: rgba(56, 189, 248, 0.18); }
-        .sb-box {
-            background: var(--card-sub); border: 1px dashed var(--border); border-radius: 10px; padding: 10px;
-            display: flex; flex-direction: column; gap: 7px;
-        }
+.leaflet-control-attribution {
+    background: rgba(5,10,18,.78) !important;
+    color: #9aacc3 !important;
+}
 
-        /* Crisp Map Markers */
-        .map-badge {
-            background: #0f172a; color: #fff; border: 2px solid #0284c7; padding: 3px 7px;
-            border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 800;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.35); white-space: nowrap;
-        }
-        .wpt-dot {
-            width: 8px; height: 8px; background: #0284c7; border: 2px solid #fff; border-radius: 50%;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-        }
-    </style>
-</head>
-<body>
+.leaflet-control-attribution a {
+    color: #65cfff !important;
+}
 
-<div id="map"></div>
+/* TOP NAVIGATION */
 
-<!-- Top Bar -->
-<div class="top-bar">
-    <div class="logo">
-        <span class="logo-badge">✈</span> aero2sim
-        <span id="db-pill" class="pill-tag" style="font-weight:500;">Loading Airports...</span>
-    </div>
+.top-bar {
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    height: 64px;
+    padding: 0 20px;
+    border-radius: 18px;
+    background: rgba(8, 15, 27, .91);
+    border: 1px solid rgba(125, 171, 215, .2);
+    box-shadow: 0 12px 40px rgba(0,0,0,.38);
+    backdrop-filter: blur(22px);
+}
 
-    <div class="flight-summary">
-        <span id="sum-route">EGCC ➔ EIDW</span>
-        <span class="pill-tag" id="sum-rules">IFR</span>
-        <span class="pill-tag" id="sum-ac">A320neo</span>
-        <span>ETE <b id="sum-ete">0:34</b></span>
-        <span>DIST <b id="sum-dist">143 NM</b></span>
-    </div>
+.logo {
+    font-size: 17px;
+    letter-spacing: -.04em;
+    gap: 10px;
+}
 
-    <div class="top-actions">
-        <button class="icon-btn" onclick="collapseAll()" title="Minimize All Cards for Full Map">🗺️ Clear View</button>
-        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Dark/Light Map">🌙</button>
-        <button class="icon-btn btn-accent" onclick="openModal()">+ New Plan</button>
-    </div>
-</div>
+.logo-badge {
+    background: linear-gradient(135deg,#7be0ff,#3b9cff);
+    color: #04111e;
+    padding: 7px 9px;
+    border-radius: 10px;
+    box-shadow: 0 0 22px rgba(65,183,255,.25);
+}
 
-<!-- Left Floating Card: Runways & Wind -->
-<div class="float-card card-runways" id="card-runways">
-    <div class="card-header">
-        <span>Runways</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <div class="tab-group">
-                <button class="tab-btn active" id="tab-dep" onclick="switchRwyTab('DEP')">EGCC</button>
-                <button class="tab-btn" id="tab-arr" onclick="switchRwyTab('ARR')">EIDW</button>
-            </div>
-            <button class="collapse-arrow" onclick="toggleCollapse('card-runways', this)" title="Minimize/Expand">▲</button>
-        </div>
-    </div>
+.flight-summary {
+    gap: 10px;
+    color: #dceaff;
+    font-size: 11px;
+}
 
-    <div class="card-body">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <select id="rwy-select" onchange="manualRwyChange()" style="padding:4px 7px; border-radius:7px; border:1px solid var(--border); background:var(--card-sub); color:var(--text); font-weight:700; font-family:monospace;"></select>
-            <div style="text-align:right; font-size:10.5px; line-height:1.3;">
-                <div id="wind-readout" style="color:var(--muted);">Wind 240° 12 kt</div>
-                <div id="wind-comp" style="font-weight:700;">Headwind 11 • Crosswind 4 kt</div>
-            </div>
-        </div>
-        <div class="rwy-visual" id="rwy-svg-box"></div>
-    </div>
-</div>
+.pill-tag {
+    background: rgba(31,49,72,.75);
+    border: 1px solid rgba(135,174,215,.16);
+    padding: 5px 9px;
+    border-radius: 8px;
+    color: #c6d8ee;
+}
 
-<!-- Center-Left Floating Card: Weather & Charts -->
-<div class="float-card card-weather" id="card-weather">
-    <div class="card-header">
-        <span>Weather & Charts</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <span class="pill-tag" id="zulu-time">--:--Z</span>
-            <button class="collapse-arrow" onclick="toggleCollapse('card-weather', this)" title="Minimize/Expand">▲</button>
-        </div>
-    </div>
+.top-actions {
+    gap: 8px;
+}
 
-    <div class="card-body">
-        <div class="metar-box">
-            <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:2px;">
-                <span id="wx-dep-id">🛫 EGCC</span>
-                <span style="color:var(--green);">LIVE METAR</span>
-            </div>
-            <div id="wx-dep-raw">Fetching live METAR...</div>
-        </div>
-        <div class="metar-box">
-            <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:2px;">
-                <span id="wx-arr-id">🛬 EIDW</span>
-                <span style="color:var(--green);">LIVE METAR</span>
-            </div>
-            <div id="wx-arr-raw">Fetching live METAR...</div>
-        </div>
-        <div class="chart-row" id="chart-links"></div>
-    </div>
-</div>
+.icon-btn {
+    background: rgba(25,39,59,.9);
+    border: 1px solid rgba(135,174,215,.2);
+    color: #dcecff;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 11px;
+    transition: .18s ease;
+}
 
-<!-- Right Floating Card: Load & Fuel -->
-<div class="float-card card-load" id="card-load">
-    <div class="card-header">
-        <span>Load & Fuel</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <div class="tab-group">
-                <button class="tab-btn active" id="unit-kg" onclick="setUnit('KG')">kg</button>
-                <button class="tab-btn" id="unit-lb" onclick="setUnit('LB')">lb</button>
-            </div>
-            <button class="collapse-arrow" onclick="toggleCollapse('card-load', this)" title="Minimize/Expand">▲</button>
-        </div>
-    </div>
+.icon-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--blue);
+    background: #1a3049;
+}
 
-    <div class="card-body">
-        <div style="margin-bottom:8px;">
-            <select id="quick-ac-select" onchange="switchAircraftLive(this.value)" style="width:100%; padding:5px 8px; border-radius:7px; border:1px solid var(--border); background:var(--card-sub); color:var(--text); font-weight:700; font-family:monospace; font-size:11.5px;"></select>
-        </div>
-        <div class="load-grid">
-            <div class="stat-mini">
-                <label>Passengers (<span id="pax-val">148</span>)</label>
-                <input type="range" id="pax-slider" min="0" max="180" value="148" oninput="recalcWeights()">
-            </div>
-            <div class="stat-mini">
-                <label>Cruise Level</label>
-                <strong id="load-fl">FL240</strong>
-            </div>
-            <div class="stat-mini">
-                <label>Total Fuel</label>
-                <strong id="load-fuel">3,180 kg</strong>
-            </div>
-            <div class="stat-mini">
-                <label>Trip / Reserve</label>
-                <strong id="load-trip" style="font-size:11px;">1,320 / 1,860</strong>
-            </div>
-        </div>
+.btn-accent {
+    background: linear-gradient(135deg,#79ddff,#42aaff);
+    color: #04111e;
+    border: 0;
+    box-shadow: 0 5px 18px rgba(57,168,255,.2);
+}
 
-        <div style="margin-top:8px;">
-            <div class="weight-row"><span style="color:var(--muted);">Empty Aircraft (OEW)</span><b id="w-oew">42,600 kg</b></div>
-            <div class="weight-row"><span style="color:var(--muted);">Zero Fuel Weight (ZFW)</span><b id="w-zfw">56,800 kg</b></div>
-            <div class="weight-row"><span style="color:var(--muted);">Takeoff Weight (TOW)</span><b id="w-tow">59,980 kg</b></div>
-            <div class="weight-row" style="border:none;"><span style="color:var(--muted);">Est. Landing Weight</span><b id="w-ldw">58,660 kg</b></div>
-        </div>
-    </div>
-</div>
+.btn-accent:hover {
+    background: linear-gradient(135deg,#a2eaff,#62baff);
+    color: #04111e;
+}
 
-<!-- Bottom Floating Route Bar -->
-<div class="bottom-route" id="card-route">
-    <div class="card-header">
-        <span>Route & MSFS 2024 Export</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <a id="vatsim-btn" target="_blank" class="icon-btn" style="text-decoration:none;">VATSIM Prefile</a>
-            <button class="icon-btn btn-accent" onclick="exportPLN()">⬇️ Export .PLN</button>
-            <button class="collapse-arrow" onclick="toggleCollapse('card-route', this)" title="Minimize/Expand">▼</button>
-        </div>
-    </div>
-    <div class="card-body">
-        <div class="route-code" id="route-string">EGCC SID_23R TOC TOD STAR_29 EIDW</div>
-    </div>
-</div>
+/* FLOATING PANELS */
 
-<!-- New Flight Plan Modal -->
-<div class="modal-backdrop" id="modal-bg">
-    <div class="modal">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3>Plan New Flight</h3>
-            <button class="icon-btn" onclick="closeModal()">✕</button>
-        </div>
+.float-card {
+    background: rgba(9, 17, 30, .93);
+    border: 1px solid rgba(130,171,215,.19);
+    border-radius: 17px;
+    padding: 15px;
+    box-shadow: 0 16px 48px rgba(0,0,0,.38);
+    backdrop-filter: blur(22px);
+    color: #eaf3ff;
+}
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div>
-                <label style="font-size:11px; color:var(--muted);">Departure (ICAO / City)</label>
-                <input id="in-dep" value="EGCC" oninput="filterApts('dep')" autocomplete="off">
-                <div id="drop-dep" class="ac-dropdown"></div>
-            </div>
-            <div>
-                <label style="font-size:11px; color:var(--muted);">Arrival (ICAO / City)</label>
-                <input id="in-arr" value="EIDW" oninput="filterApts('arr')" autocomplete="off">
-                <div id="drop-arr" class="ac-dropdown"></div>
-            </div>
-        </div>
+.card-header {
+    font-size: 13px;
+    letter-spacing: -.01em;
+}
 
-        <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
-            <div>
-                <label style="font-size:11px; color:var(--muted);">Aircraft Type (27 Profiles)</label>
-                <select id="in-ac"></select>
-            </div>
-            <div>
-                <label style="font-size:11px; color:var(--muted);">Flight Rules</label>
-                <select id="in-rules">
-                    <option value="IFR">IFR (SID/STAR)</option>
-                    <option value="VFR">VFR Direct</option>
-                </select>
-            </div>
-        </div>
+.card-header > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 
-        <button class="icon-btn btn-accent" style="padding:11px; font-size:13px;" onclick="submitNewPlan()">Generate Flight Plan</button>
+.card-header > span:first-child::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 12px rgba(85,199,255,.8);
+}
 
-        <!-- Optional SimBrief OFP Sync -->
-        <div class="sb-box">
-            <label style="font-size:10.5px; font-weight:700; color:var(--blue);">OR IMPORT FROM SIMBRIEF</label>
-            <div style="display:flex; gap:6px;">
-                <input id="sb-user" placeholder="SimBrief Username or Pilot ID">
-                <button class="icon-btn" onclick="importSimBrief()" style="white-space:nowrap;">Sync OFP</button>
-            </div>
-        </div>
-    </div>
-</div>
+.card-body {
+    margin-top: 13px;
+}
 
-<script>
-    function loadScript(src) {
-        return new Promise((res, rej) => {
-            const s = document.createElement('script');
-            s.src = src; s.onload = res; s.onerror = rej;
-            document.head.appendChild(s);
-        });
-    }
-    function loadCSS(href) {
-        const l = document.createElement('link');
-        l.rel = 'stylesheet'; l.href = href;
-        document.head.appendChild(l);
+.collapse-arrow {
+    background: #17263b;
+    color: #cfe5ff;
+    border: 1px solid #2c405c;
+    border-radius: 8px;
+    width: 27px;
+    height: 27px;
+}
+
+.collapse-arrow:hover {
+    background: #203852;
+    color: white;
+}
+
+/* PANEL POSITIONS */
+
+.card-runways {
+    top: 96px;
+    left: 18px;
+    width: 278px;
+}
+
+.card-weather {
+    top: 96px;
+    left: 312px;
+    width: 326px;
+}
+
+.card-load {
+    top: 96px;
+    right: 18px;
+    width: 306px;
+}
+
+/* TABS */
+
+.tab-group {
+    background: #101c2d;
+    border: 1px solid #293d57;
+    padding: 3px;
+    border-radius: 9px;
+}
+
+.tab-btn {
+    padding: 5px 9px;
+    border-radius: 7px;
+    color: #90a7c2;
+}
+
+.tab-btn.active {
+    background: #263d58;
+    color: #f1f8ff;
+    box-shadow: inset 0 0 0 1px rgba(126,190,240,.12);
+}
+
+/* RUNWAY AND WEATHER */
+
+.rwy-visual,
+.metar-box,
+.stat-mini,
+.route-code,
+.sb-box {
+    background: rgba(19,31,49,.88);
+    border: 1px solid rgba(132,171,211,.15);
+    border-radius: 11px;
+}
+
+.rwy-visual {
+    height: 145px;
+}
+
+.metar-box {
+    padding: 10px 11px;
+    margin-top: 8px;
+    line-height: 1.55;
+    color: #d4e3f5;
+}
+
+.chart-link {
+    background: #14243a;
+    border: 1px solid #2a405d;
+    color: #76d2ff;
+    border-radius: 9px;
+    padding: 9px 6px;
+}
+
+.chart-link:hover {
+    background: #1c3a57;
+    color: white;
+}
+
+/* FUEL AND WEIGHT */
+
+.stat-mini {
+    padding: 9px 10px;
+}
+
+.stat-mini label {
+    color: #91a7c1;
+    font-size: 10px;
+    margin-bottom: 4px;
+}
+
+.stat-mini strong {
+    color: #f1f7ff;
+    font-size: 14px;
+}
+
+input[type="range"] {
+    accent-color: #55c7ff;
+}
+
+.weight-row {
+    border-color: rgba(132,171,211,.13);
+    padding: 7px 1px;
+    color: #d9e7f7;
+}
+
+/* ROUTE BAR */
+
+.bottom-route {
+    bottom: 18px;
+    width: min(760px,calc(100vw - 680px));
+    min-width: 390px;
+    background: rgba(8,16,29,.95);
+    border: 1px solid rgba(130,171,215,.2);
+    border-radius: 17px;
+    padding: 13px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.42);
+    backdrop-filter: blur(22px);
+}
+
+.route-code {
+    color: #bce7ff;
+    padding: 10px 12px;
+}
+
+/* NEW FLIGHT MODAL */
+
+.modal-backdrop {
+    background: rgba(1,5,12,.78);
+    backdrop-filter: blur(10px);
+}
+
+.modal {
+    background: #0c1727;
+    border: 1px solid #2a405c;
+    border-radius: 20px;
+    color: #edf5ff;
+    box-shadow: 0 28px 90px rgba(0,0,0,.65);
+}
+
+.modal input,
+.modal select,
+#rwy-select,
+#quick-ac-select {
+    background: #14243a !important;
+    color: #edf5ff !important;
+    border: 1px solid #304763 !important;
+    border-radius: 9px !important;
+}
+
+.modal label {
+    color: #a7bad1 !important;
+}
+
+.ac-dropdown {
+    background: #101d30;
+    border-color: #55c7ff;
+}
+
+.ac-opt {
+    border-color: #263a54;
+    color: #e5f0ff;
+}
+
+.ac-opt:hover {
+    background: #1b3550;
+}
+
+.sb-box {
+    border-style: solid;
+}
+
+/* MAP MARKERS */
+
+.map-badge {
+    background: #081321;
+    color: #e9f7ff;
+    border: 1px solid #55c7ff;
+    padding: 5px 8px;
+    border-radius: 8px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.55);
+}
+
+.wpt-dot {
+    background: #55c7ff;
+    border-color: #eaf8ff;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1180px) {
+    .flight-summary {
+        display: none;
     }
 
-    const LEAFLET_CSS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
-    const LEAFLET_JS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
-    const PAPA_JS = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
-    const TILE_OSM = ['https:/', 'tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
-
-    const URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
-    const URL_RWYS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'runways.csv'].join('/');
-    const URL_METAR = ['https:/', 'metar.vatsim.net', 'metar.php?id='].join('/');
-    const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
-    const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
-    const URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
-    const URL_SIMBRIEF = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&username='].join('/');
-
-    let map, baseLayer, routeLayer;
-    let isDark = false;
-    let unit = 'KG';
-    let rwyTab = 'DEP';
-    let plan = null;
-
-    let AIRPORTS = {
-        "EGCC": { name: "Manchester Airport", lat: 53.3537, lon: -2.2750, elev: 257, rwys: [{id:"05L",hdg:50},{id:"23R",hdg:230},{id:"05R",hdg:50},{id:"23L",hdg:230}] },
-        "EIDW": { name: "Dublin International", lat: 53.4213, lon: -6.2701, elev: 242, rwys: [{id:"10R",hdg:100},{id:"28L",hdg:280},{id:"10L",hdg:100},{id:"28R",hdg:280}] },
-        "EGLL": { name: "London Heathrow", lat: 51.4700, lon: -0.4543, elev: 83, rwys: [{id:"09L",hdg:90},{id:"27R",hdg:270}] },
-        "KJFK": { name: "New York JFK", lat: 40.6413, lon: -73.7781, elev: 13, rwys: [{id:"04L",hdg:40},{id:"22R",hdg:220}] }
-    };
-    let APT_LIST = Object.entries(AIRPORTS).map(([icao, d]) => ({ icao, ...d }));
-
-    // Full SimBrief-Style Fleet Library (27 MSFS 2024 Aircraft)
-    const AIRCRAFT_GROUPS = {
-        "Airbus": {
-            "A319-100": { name: "Airbus A319-100", tas: 445, burnKg: 2150, oewKg: 40800, maxPax: 140, alt: 37000 },
-            "A320neo": { name: "Airbus A320neo", tas: 450, burnKg: 2350, oewKg: 42600, maxPax: 180, alt: 37000 },
-            "A321LR": { name: "Airbus A321LR", tas: 455, burnKg: 2750, oewKg: 48500, maxPax: 220, alt: 37000 },
-            "A330-200": { name: "Airbus A330-200", tas: 470, burnKg: 5400, oewKg: 119600, maxPax: 275, alt: 39000 },
-            "A330-300": { name: "Airbus A330-300", tas: 470, burnKg: 5700, oewKg: 124500, maxPax: 300, alt: 39000 },
-            "A350-900": { name: "Airbus A350-900", tas: 490, burnKg: 5800, oewKg: 115700, maxPax: 315, alt: 41000 },
-            "A380-800": { name: "Airbus A380-800", tas: 495, burnKg: 11200, oewKg: 276800, maxPax: 525, alt: 41000 }
-        },
-        "Boeing": {
-            "B737-700": { name: "Boeing 737-700", tas: 448, burnKg: 2250, oewKg: 38100, maxPax: 148, alt: 37000 },
-            "B737-800": { name: "Boeing 737-800", tas: 455, burnKg: 2500, oewKg: 41400, maxPax: 189, alt: 37000 },
-            "B737-MAX8": { name: "Boeing 737 MAX 8", tas: 455, burnKg: 2180, oewKg: 45070, maxPax: 189, alt: 37000 },
-            "B747-8i": { name: "Boeing 747-8 Intercontinental", tas: 500, burnKg: 9800, oewKg: 220100, maxPax: 467, alt: 41000 },
-            "B777-200LR": { name: "Boeing 777-200LR", tas: 490, burnKg: 6800, oewKg: 145150, maxPax: 301, alt: 39000 },
-            "B777-300ER": { name: "Boeing 777-300ER", tas: 495, burnKg: 7500, oewKg: 167800, maxPax: 368, alt: 39000 },
-            "B787-8": { name: "Boeing 787-8 Dreamliner", tas: 485, burnKg: 4900, oewKg: 119950, maxPax: 242, alt: 41000 },
-            "B787-9": { name: "Boeing 787-9 Dreamliner", tas: 488, burnKg: 5300, oewKg: 128850, maxPax: 290, alt: 41000 },
-            "B787-10": { name: "Boeing 787-10 Dreamliner", tas: 488, burnKg: 5600, oewKg: 135500, maxPax: 330, alt: 41000 }
-        },
-        "Regional & Business": {
-            "CRJ-700": { name: "Bombardier CRJ-700", tas: 430, burnKg: 1350, oewKg: 20060, maxPax: 70, alt: 35000 },
-            "CRJ-900": { name: "Bombardier CRJ-900", tas: 435, burnKg: 1500, oewKg: 21850, maxPax: 88, alt: 35000 },
-            "E175": { name: "Embraer E175", tas: 430, burnKg: 1450, oewKg: 21890, maxPax: 78, alt: 35000 },
-            "E195": { name: "Embraer E195", tas: 440, burnKg: 1780, oewKg: 28970, maxPax: 118, alt: 37000 },
-            "C700": { name: "Cessna Citation Longitude", tas: 475, burnKg: 820, oewKg: 10600, maxPax: 12, alt: 43000 },
-            "C25C": { name: "Cessna Citation CJ4", tas: 435, burnKg: 520, oewKg: 4660, maxPax: 8, alt: 41000 }
-        },
-        "Turboprops & GA": {
-            "ATR72": { name: "ATR 72-600", tas: 275, burnKg: 760, oewKg: 13500, maxPax: 70, alt: 22000 },
-            "TBM930": { name: "Daher TBM 930", tas: 315, burnKg: 165, oewKg: 2097, maxPax: 6, alt: 28000 },
-            "PC12": { name: "Pilatus PC-12 NGX", tas: 280, burnKg: 190, oewKg: 2810, maxPax: 9, alt: 27000 },
-            "B350": { name: "Beechcraft King Air 350i", tas: 305, burnKg: 310, oewKg: 4130, maxPax: 11, alt: 29000 },
-            "C172": { name: "Cessna 172 Skyhawk G1000", tas: 115, burnKg: 25, oewKg: 767, maxPax: 3, alt: 7500 }
-        }
-    };
-
-    const AIRCRAFT = {};
-    Object.values(AIRCRAFT_GROUPS).forEach(grp => Object.assign(AIRCRAFT, grp));
-
-    function populateAircraftMenus() {
-        const selects = [document.getElementById('in-ac'), document.getElementById('quick-ac-select')];
-        selects.forEach(sel => {
-            sel.innerHTML = '';
-            Object.entries(AIRCRAFT_GROUPS).forEach(([groupName, planes]) => {
-                const og = document.createElement('optgroup');
-                og.label = groupName;
-                Object.entries(planes).forEach(([code, info]) => {
-                    const opt = document.createElement('option');
-                    opt.value = code;
-                    opt.innerText = `${code} — ${info.name}`;
-                    og.appendChild(opt);
-                });
-                sel.appendChild(og);
-            });
-            sel.value = 'A320neo';
-        });
+    .card-weather {
+        left: 312px;
     }
 
-    setInterval(() => {
-        document.getElementById('zulu-time').innerText = new Date().toISOString().substring(11, 16) + 'Z';
-    }, 1000);
+    .bottom-route {
+        width: min(650px, calc(100vw - 40px));
+        min-width: 0;
+    }
+}
 
-    function toggleCollapse(cardId, btn) {
-        const card = document.getElementById(cardId);
-        const isCollapsed = card.classList.toggle('collapsed');
-        const isBottom = cardId === 'card-route';
-        btn.innerText = isCollapsed ? (isBottom ? '▲' : '▼') : (isBottom ? '▼' : '▲');
+@media (max-width: 760px) {
+    body {
+        overflow: auto;
+        min-height: 100vh;
+        height: auto;
     }
 
-    function collapseAll() {
-        const cards = ['card-runways', 'card-weather', 'card-load', 'card-route'];
-        const anyOpen = cards.some(id => !document.getElementById(id).classList.contains('collapsed'));
-        cards.forEach(id => {
-            const card = document.getElementById(id);
-            const btn = card.querySelector('.collapse-arrow');
-            const isBottom = id === 'card-route';
-            if (anyOpen) {
-                card.classList.add('collapsed');
-                btn.innerText = isBottom ? '▲' : '▼';
-            } else {
-                card.classList.remove('collapsed');
-                btn.innerText = isBottom ? '▼' : '▲';
-            }
-        });
+    #map {
+        position: fixed;
+        height: 100vh;
     }
 
-    function toggleTheme() {
-        isDark = !isDark;
-        document.body.classList.toggle('dark', isDark);
-        document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙';
+    .top-bar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        height: auto;
+        min-height: 58px;
+        padding: 10px 12px;
+        gap: 8px;
+        flex-wrap: wrap;
     }
 
-    function openModal() { document.getElementById('modal-bg').style.display = 'flex'; }
-    function closeModal() { document.getElementById('modal-bg').style.display = 'none'; }
-
-    async function loadGlobalDB() {
-        try {
-            const [aRes, rRes] = await Promise.all([fetch(URL_APTS), fetch(URL_RWYS)]);
-            const apts = Papa.parse(await aRes.text(), { header: true, skipEmptyLines: true }).data;
-            const rwys = Papa.parse(await rRes.text(), { header: true, skipEmptyLines: true }).data;
-            const rMap = {};
-            rwys.forEach(r => {
-                if (!r.airport_ident) return;
-                if (!rMap[r.airport_ident]) rMap[r.airport_ident] = [];
-                if (r.le_ident && r.le_heading_degT) rMap[r.airport_ident].push({ id: r.le_ident, hdg: parseFloat(r.le_heading_degT) });
-                if (r.he_ident && r.he_heading_degT) rMap[r.airport_ident].push({ id: r.he_ident, hdg: parseFloat(r.he_heading_degT) });
-            });
-            const db = {}, list = [];
-            apts.forEach(a => {
-                const c = (a.ident || '').trim().toUpperCase();
-                if (!c || a.type === 'closed' || a.type === 'heliport') return;
-                const lat = parseFloat(a.latitude_deg), lon = parseFloat(a.longitude_deg);
-                if (!isNaN(lat) && !isNaN(lon)) {
-                    const obj = { icao: c, name: a.name || c, lat, lon, elev: parseInt(a.elevation_ft) || 0, rwys: rMap[c] || [{id:"36",hdg:360},{id:"18",hdg:180}] };
-                    db[c] = obj; list.push(obj);
-                }
-            });
-            AIRPORTS = db; APT_LIST = list;
-            document.getElementById('db-pill').innerText = `${list.length.toLocaleString()} Airports`;
-        } catch {
-            document.getElementById('db-pill').innerText = `Global DB`;
-        }
+    .logo {
+        font-size: 15px;
     }
 
-    function filterApts(which) {
-        const q = document.getElementById(`in-${which}`).value.trim().toUpperCase();
-        const box = document.getElementById(`drop-${which}`);
-        if (q.length < 2) { box.style.display = 'none'; return; }
-        const hits = APT_LIST.filter(a => a.icao.startsWith(q) || a.name.toUpperCase().includes(q)).slice(0, 6);
-        box.innerHTML = hits.map(h => `<div class="ac-opt" onclick="pickApt('${which}','${h.icao}')"><b>${h.icao}</b> — ${h.name}</div>`).join('');
-        box.style.display = hits.length ? 'block' : 'none';
+    #db-pill {
+        display: none;
     }
 
-    function pickApt(which, icao) {
-        document.getElementById(`in-${which}`).value = icao;
-        document.getElementById(`drop-${which}`).style.display = 'none';
+    .top-actions {
+        margin-left: auto;
     }
 
-    function parseWind(metar) {
-        const m = metar.match(/(\d{3})(\d{2})KT/);
-        return m ? { dir: parseInt(m[1], 10), spd: parseInt(m[2], 10) } : { dir: 240, spd: 10 };
+    .top-actions .icon-btn {
+        padding: 7px 9px;
+        font-size: 10px;
     }
 
-    function bestRunway(wind, rwys) {
-        let best = rwys[0], minDiff = 360;
-        rwys.forEach(r => {
-            const diff = Math.abs(((wind.dir - r.hdg + 540) % 360) - 180);
-            if (diff < minDiff) { minDiff = diff; best = r; }
-        });
-        return best;
+    .card-runways,
+    .card-weather,
+    .card-load,
+    .bottom-route {
+        position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        width: auto;
+        min-width: 0;
+        margin: 10px;
     }
 
-    function projectPt(lat, lon, brngDeg, distNM) {
-        const R = 3440.065, b = brngDeg * Math.PI / 180;
-        const lat1 = lat * Math.PI / 180, lon1 = lon * Math.PI / 180;
-        const lat2 = Math.asin(Math.sin(lat1)*Math.cos(distNM/R) + Math.cos(lat1)*Math.sin(distNM/R)*Math.cos(b));
-        const lon2 = lon1 + Math.atan2(Math.sin(b)*Math.sin(distNM/R)*Math.cos(lat1), Math.cos(distNM/R)-Math.sin(lat1)*Math.sin(lat2));
-        return { lat: +(lat2*180/Math.PI).toFixed(4), lon: +(lon2*180/Math.PI).toFixed(4) };
+    .card-runways {
+        margin-top: 88px;
     }
 
-    function distNM(lat1, lon1, lat2, lon2) {
-        const R = 3440.065, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-        return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+    .card-weather,
+    .card-load {
+        margin-top: 10px;
     }
 
-    async function getMetar(icao) {
-        try {
-            const r = await fetch(URL_METAR + icao);
-            const t = await r.text();
-            return t.trim() || `${icao} AUTO 24011KT 9999 FEW035 14/08 Q1018`;
-        } catch {
-            return `${icao} 24011KT 9999 SCT040 15/07 Q1016`;
-        }
+    .bottom-route {
+        transform: none;
     }
 
-    function switchAircraftLive(newAcCode) {
-        if (!plan) return;
-        document.getElementById('in-ac').value = newAcCode;
-        buildPlan(plan.dep.icao, plan.arr.icao, newAcCode, plan.rules);
+    body {
+        padding-bottom: 12px;
     }
 
-    function submitNewPlan() {
-        closeModal();
-        buildPlan(
-            document.getElementById('in-dep').value.toUpperCase().trim(),
-            document.getElementById('in-arr').value.toUpperCase().trim(),
-            document.getElementById('in-ac').value,
-            document.getElementById('in-rules').value
-        );
+    .modal {
+        width: calc(100vw - 28px);
+        max-height: 88vh;
+        overflow: auto;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 980px) {
+    .card-weather {
+        left: 18px;
+        top: 350px;
+        width: 278px;
     }
 
-    // Import Official SimBrief OFP JSON by Username / Pilot ID
-    async function importSimBrief() {
-        const user = document.getElementById('sb-user').value.trim();
-        if (!user) return alert("Enter your SimBrief username or Pilot ID first!");
-        try {
-            const res = await fetch(URL_SIMBRIEF + encodeURIComponent(user));
-            const data = await res.json();
-            if (!data.origin || !data.destination) throw new Error("No OFP found");
-
-            const depCode = data.origin.icao_code;
-            const arrCode = data.destination.icao_code;
-            const sbAc = data.aircraft.icaocode || 'A320neo';
-            const matchedAc = AIRCRAFT[sbAc] ? sbAc : 'A320neo';
-
-            document.getElementById('in-dep').value = depCode;
-            document.getElementById('in-arr').value = arrCode;
-            document.getElementById('in-ac').value = matchedAc;
-            closeModal();
-
-            await buildPlan(depCode, arrCode, matchedAc, 'IFR');
-
-            // Override with exact SimBrief Navlog Fixes if available
-            if (data.navlog && Array.isArray(data.navlog.fix)) {
-                plan.waypoints = data.navlog.fix
-                    .filter(f => f.ident && f.ident !== depCode && f.ident !== arrCode && !isNaN(parseFloat(f.pos_lat)))
-                    .map(f => ({
-                        id: f.ident,
-                        lat: parseFloat(f.pos_lat),
-                        lon: parseFloat(f.pos_long),
-                        alt: parseInt(f.altitude_feet) || plan.cruiseAlt
-                    }));
-                const routeStr = [depCode, data.general.route, arrCode].filter(Boolean).join(' ');
-                document.getElementById('route-string').innerText = routeStr;
-                renderMapRoute();
-            }
-        } catch {
-            alert("Could not fetch SimBrief OFP—double-check your SimBrief username and make sure you have a generated flight plan!");
-        }
+    .card-load {
+        width: 290px;
     }
 
-    async function buildPlan(depCode, arrCode, acCode, rules) {
-        const dep = AIRPORTS[depCode], arr = AIRPORTS[arrCode];
-        if (!dep || !arr) return alert("Airport ICAO not found!");
-        const ac = AIRCRAFT[acCode] || AIRCRAFT["A320neo"];
-
-        document.getElementById('quick-ac-select').value = acCode;
-
-        const [depMetar, arrMetar] = await Promise.all([getMetar(depCode), getMetar(arrCode)]);
-        const depWind = parseWind(depMetar), arrWind = parseWind(arrMetar);
-        const depRwy = bestRunway(depWind, dep.rwys);
-        const arrRwy = bestRunway(arrWind, arr.rwys);
-
-        const dist = distNM(dep.lat, dep.lon, arr.lat, arr.lon);
-        const cruiseAlt = rules === 'VFR' ? Math.min(ac.alt, 8500) : (dist < 250 ? 24000 : ac.alt);
-        const eteHours = (dist / ac.tas) + 0.25;
-        const mins = Math.round(eteHours * 60);
-
-        const waypoints = [];
-        if (rules === 'IFR' && dist > 30) {
-            const sid = projectPt(dep.lat, dep.lon, depRwy.hdg, 12);
-            waypoints.push({ id: `SID_${depRwy.id}`, lat: sid.lat, lon: sid.lon, alt: 6000 });
-            waypoints.push({ id: 'TOC', lat: +((dep.lat*0.7 + arr.lat*0.3)).toFixed(4), lon: +((dep.lon*0.7 + arr.lon*0.3)).toFixed(4), alt: cruiseAlt });
-            waypoints.push({ id: 'TOD', lat: +((dep.lat*0.3 + arr.lat*0.7)).toFixed(4), lon: +((dep.lon*0.3 + arr.lon*0.7)).toFixed(4), alt: cruiseAlt });
-            const star = projectPt(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 15);
-            waypoints.push({ id: `STAR_${arrRwy.id}`, lat: star.lat, lon: star.lon, alt: 5000 });
-        }
-
-        plan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, acCode, ac, rules, cruiseAlt, dist, eteHours, depMetar, arrMetar, depWind, arrWind, depRwy, arrRwy, waypoints };
-
-        document.getElementById('sum-route').innerText = `${depCode} ➔ ${arrCode}`;
-        document.getElementById('sum-rules').innerText = rules;
-        document.getElementById('sum-ac').innerText = acCode;
-        document.getElementById('sum-ete').innerText = `${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`;
-        document.getElementById('sum-dist').innerText = `${dist} NM`;
-
-        document.getElementById('wx-dep-id').innerText = `🛫 ${depCode}`;
-        document.getElementById('wx-arr-id').innerText = `🛬 ${arrCode}`;
-        document.getElementById('wx-dep-raw').innerText = depMetar;
-        document.getElementById('wx-arr-raw').innerText = arrMetar;
-        document.getElementById('chart-links').innerHTML = `
-            <a class="chart-link" target="_blank" href="${URL_CHARTFOX}${depCode}">📑 ${depCode} SID Charts</a>
-            <a class="chart-link" target="_blank" href="${URL_CHARTFOX}${arrCode}">📑 ${arrCode} STAR Charts</a>
-            <a class="chart-link" target="_blank" href="${URL_SKYVECTOR}${depCode}">🗺️ ${depCode} Plates</a>
-            <a class="chart-link" target="_blank" href="${URL_SKYVECTOR}${arrCode}">🗺️ ${arrCode} Plates</a>
-        `;
-
-        const routeStr = [depCode, ...waypoints.map(w => w.id), arrCode].join(' ');
-        document.getElementById('route-string').innerText = routeStr;
-        document.getElementById('vatsim-btn').href = `${URL_VATSIM}${depCode}&arrival=${arrCode}&route=${encodeURIComponent(routeStr)}`;
-
-        document.getElementById('tab-dep').innerText = depCode;
-        document.getElementById('tab-arr').innerText = arrCode;
-        const paxSlider = document.getElementById('pax-slider');
-        paxSlider.max = ac.maxPax;
-        paxSlider.value = Math.round(ac.maxPax * 0.82);
-        document.getElementById('load-fl').innerText = rules === 'VFR' ? `${cruiseAlt} FT` : `FL${cruiseAlt/100}`;
-
-        switchRwyTab('DEP');
-        recalcWeights();
-        renderMapRoute();
+    .bottom-route {
+        width: calc(100vw - 350px);
+        min-width: 0;
+        left: 330px;
+        transform: none;
     }
-
-    function switchRwyTab(tab) {
-        rwyTab = tab;
-        document.getElementById('tab-dep').classList.toggle('active', tab === 'DEP');
-        document.getElementById('tab-arr').classList.toggle('active', tab === 'ARR');
-        const apt = tab === 'DEP' ? plan.dep : plan.arr;
-        const activeRwy = tab === 'DEP' ? plan.depRwy : plan.arrRwy;
-        const sel = document.getElementById('rwy-select');
-        sel.innerHTML = apt.rwys.map(r => `<option value="${r.id}" ${r.id === activeRwy.id ? 'selected' : ''}>RWY ${r.id}</option>`).join('');
-        drawRunwayDiagram();
-    }
-
-    function manualRwyChange() {
-        const id = document.getElementById('rwy-select').value;
-        if (rwyTab === 'DEP') plan.depRwy = plan.dep.rwys.find(r => r.id === id);
-        else plan.arrRwy = plan.arr.rwys.find(r => r.id === id);
-        drawRunwayDiagram();
-    }
-
-    function drawRunwayDiagram() {
-        const rwy = rwyTab === 'DEP' ? plan.depRwy : plan.arrRwy;
-        const wind = rwyTab === 'DEP' ? plan.depWind : plan.arrWind;
-        const angleRad = ((wind.dir - rwy.hdg) * Math.PI) / 180;
-        const headwind = Math.round(wind.spd * Math.cos(angleRad));
-        const crosswind = Math.abs(Math.round(wind.spd * Math.sin(angleRad)));
-
-        document.getElementById('wind-readout').innerText = `Wind ${String(wind.dir).padStart(3,'0')}° ${wind.spd} kt`;
-        document.getElementById('wind-comp').innerText = `${headwind >= 0 ? 'Headwind' : 'Tailwind'} ${Math.abs(headwind)} • Crosswind ${crosswind} kt`;
-
-        const opp = String(((Math.round(rwy.hdg / 10) + 18 - 1) % 36) + 1).padStart(2, '0');
-        document.getElementById('rwy-svg-box').innerHTML = `
-            <svg width="230" height="130" viewBox="0 0 240 140">
-                <g transform="rotate(${wind.dir}, 120, 70)" opacity="0.35">
-                    <line x1="60" y1="20" x2="60" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="120" y1="15" x2="120" y2="125" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="180" y1="20" x2="180" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <polygon points="120,128 115,118 125,118" fill="#0284c7"/>
-                </g>
-                <g transform="rotate(${rwy.hdg}, 120, 70)">
-                    <rect x="108" y="18" width="24" height="104" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-                    <line x1="120" y1="36" x2="120" y2="104" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 6"/>
-                    <rect x="110" y="96" width="20" height="14" rx="2" fill="#10b981"/>
-                    <text x="120" y="106" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="monospace">${rwy.id}</text>
-                    <text x="120" y="30" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace">${opp}</text>
-                </g>
-            </svg>`;
-    }
-
-    function setUnit(u) {
-        unit = u;
-        document.getElementById('unit-kg').classList.toggle('active', u === 'KG');
-        document.getElementById('unit-lb').classList.toggle('active', u === 'LB');
-        recalcWeights();
-    }
-
-    function recalcWeights() {
-        if (!plan) return;
-        const mult = unit === 'LB' ? 2.20462 : 1;
-        const suffix = unit.toLowerCase();
-        const pax = parseInt(document.getElementById('pax-slider').value, 10);
-        document.getElementById('pax-val').innerText = pax;
-
-        const payloadKg = pax * 95;
-        const tripFuelKg = Math.round(plan.eteHours * plan.ac.burnKg);
-        const resFuelKg = Math.round(0.75 * plan.ac.burnKg);
-        const totalFuelKg = tripFuelKg + resFuelKg;
-
-        const oew = Math.round(plan.ac.oewKg * mult);
-        const zfw = Math.round((plan.ac.oewKg + payloadKg) * mult);
-        const tow = Math.round((plan.ac.oewKg + payloadKg + totalFuelKg) * mult);
-        const ldw = Math.round((plan.ac.oewKg + payloadKg + resFuelKg) * mult);
-
-        document.getElementById('load-fuel').innerText = `${Math.round(totalFuelKg * mult).toLocaleString()} ${suffix}`;
-        document.getElementById('load-trip').innerText = `${Math.round(tripFuelKg * mult).toLocaleString()} / ${Math.round(resFuelKg * mult).toLocaleString()}`;
-        document.getElementById('w-oew').innerText = `${oew.toLocaleString()} ${suffix}`;
-        document.getElementById('w-zfw').innerText = `${zfw.toLocaleString()} ${suffix}`;
-        document.getElementById('w-tow').innerText = `${tow.toLocaleString()} ${suffix}`;
-        document.getElementById('w-ldw').innerText = `${ldw.toLocaleString()} ${suffix}`;
-    }
-
-    function renderMapRoute() {
-        routeLayer.clearLayers();
-        const { dep, arr, waypoints, depRwy, arrRwy } = plan;
-        const pts = [[dep.lat, dep.lon], ...waypoints.map(w => [w.lat, w.lon]), [arr.lat, arr.lon]];
-
-        L.polyline(pts, { color: '#0284c7', weight: 6, opacity: 0.22 }).addTo(routeLayer);
-        L.polyline(pts, { color: '#0284c7', weight: 3, dashArray: '7, 6' }).addTo(routeLayer);
-
-        L.marker([dep.lat, dep.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge">${dep.icao} (${depRwy.id})</div>`, iconAnchor: [-8, 12] })
-        }).addTo(routeLayer);
-
-        L.marker([arr.lat, arr.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">${arr.icao} (${arrRwy.id})</div>`, iconAnchor: [78, 12] })
-        }).addTo(routeLayer);
-
-        waypoints.forEach(w => {
-            L.marker([w.lat, w.lon], {
-                icon: L.divIcon({ className: '', html: `<div class="wpt-dot"></div>`, iconAnchor: [4, 4] })
-            }).addTo(routeLayer).bindTooltip(`${w.id} (${w.alt} ft)`, { direction: 'top', offset: [0, -4] });
-        });
-
-        map.fitBounds(pts, { paddingTopLeft: [120, 120], paddingBottomRight: [120, 120] });
-    }
-
-    function toMSFSCoords(lat, lon, alt = 0) {
-        const latDir = lat >= 0 ? 'N' : 'S', lonDir = lon >= 0 ? 'E' : 'W';
-        const aLat = Math.abs(lat), aLon = Math.abs(lon);
-        return `${latDir}${Math.floor(aLat)}° ${((aLat%1)*60).toFixed(2)}',${lonDir}${Math.floor(aLon)}° ${((aLon%1)*60).toFixed(2)}',+${String(alt.toFixed(2)).padStart(9, '0')}`;
-    }
-
-    function exportPLN() {
-        if (!plan) return;
-        const { dep, arr, rules, cruiseAlt, waypoints } = plan;
-        const wptXml = waypoints.map(w => `
-        <ATCWaypoint id="${w.id}">
-            <ATCWaypointType>User</ATCWaypointType>
-            <WorldPosition>${toMSFSCoords(w.lat, w.lon, w.alt)}</WorldPosition>
-        </ATCWaypoint>`).join('');
-
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<SimBase.Document Type="AceXML" version="1,0">
-    <Descr>AceXML Document</Descr>
-    <FlightPlan.FlightPlan>
-        <Title>${dep.icao} to ${arr.icao}</Title>
-        <FPType>${rules}</FPType>
-        <RouteType>${rules === 'IFR' ? 'HighAlt' : 'Direct'}</RouteType>
-        <CruisingAlt>${cruiseAlt}.000</CruisingAlt>
-        <DepartureID>${dep.icao}</DepartureID>
-        <DepartureLLA>${toMSFSCoords(dep.lat, dep.lon, dep.elev)}</DepartureLLA>
-        <DestinationID>${arr.icao}</DestinationID>
-        <DestinationLLA>${toMSFSCoords(arr.lat, arr.lon, arr.elev)}</DestinationLLA>
-        <Descr>${dep.name} to ${arr.name}</Descr>
-        <DepartureName>${dep.name}</DepartureName>
-        <DestinationName>${arr.name}</DestinationName>
-        <AppVersion><AppVersionMajor>12</AppVersionMajor><AppVersionBuild>282174</AppVersionBuild></AppVersion>
-        <ATCWaypoint id="${dep.icao}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${toMSFSCoords(dep.lat, dep.lon, dep.elev)}</WorldPosition><ICAO><ICAOIdent>${dep.icao}</ICAOIdent></ICAO></ATCWaypoint>${wptXml}
-        <ATCWaypoint id="${arr.icao}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${toMSFSCoords(arr.lat, arr.lon, arr.elev)}</WorldPosition><ICAO><ICAOIdent>${arr.icao}</ICAOIdent></ICAO></ATCWaypoint>
-    </FlightPlan.FlightPlan>
-</SimBase.Document>`;
-
-        const blob = new Blob([xml], { type: 'application/xml' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${dep.icao}_${arr.icao}_MSFS2024.pln`;
-        a.click();
-    }
-
-    window.onload = async () => {
-        populateAircraftMenus();
-        loadCSS(LEAFLET_CSS);
-        await Promise.all([loadScript(LEAFLET_JS), loadScript(PAPA_JS)]);
-        map = L.map('map', { zoomControl: false }).setView([53.4, -4.0], 7);
-        baseLayer = L.tileLayer(TILE_OSM, { attribution: '© OpenStreetMap contributors' }).addTo(map);
-        routeLayer = L.layerGroup().addTo(map);
-        await loadGlobalDB();
-        buildPlan('EGCC', 'EIDW', 'A320neo', 'IFR');
-    };
-</script>
-</body>
-</html>
+}

@@ -47,7 +47,6 @@
             filter: saturate(55%) brightness(102%) contrast(92%);
         }
 
-        /* Top Navigation Pill */
         .top-bar {
             position: absolute; top: 14px; left: 16px; right: 16px; height: 50px;
             background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
@@ -71,7 +70,6 @@
         .icon-btn:hover { border-color: var(--blue); }
         .btn-accent { background: var(--accent); color: var(--accent-text); border: none; font-weight: 700; }
 
-        /* Floating Collapsible Cards */
         .float-card {
             position: absolute; background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
@@ -90,7 +88,6 @@
         }
         .collapse-arrow:hover { border-color: var(--blue); color: var(--blue); }
 
-        /* Left Card: Runways & Wind Diagram */
         .card-runways { top: 76px; left: 16px; width: 265px; }
         .tab-group { display: flex; background: var(--card-sub); border-radius: 7px; padding: 2px; border: 1px solid var(--border); }
         .tab-btn { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: transparent; color: var(--muted); }
@@ -100,7 +97,6 @@
             height: 136px; margin-top: 8px; display: flex; align-items: center; justify-content: center;
         }
 
-        /* Center-Left Card: Weather & Charts */
         .card-weather { top: 76px; left: 293px; width: 320px; }
         .metar-box {
             background: var(--card-sub); border: 1px solid var(--border); border-radius: 8px;
@@ -113,7 +109,6 @@
         }
         .chart-link:hover { background: var(--blue); color: #fff; }
 
-        /* Right Card: Load, Fuel & Weights */
         .card-load { top: 76px; right: 16px; width: 295px; }
         .load-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
         .stat-mini { background: var(--card-sub); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
@@ -122,7 +117,6 @@
         input[type="range"] { width: 100%; accent-color: var(--blue); margin-top: 4px; }
         .weight-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
 
-        /* Bottom Route Pill */
         .bottom-route {
             position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
             width: min(680px, calc(100vw - 320px)); background: var(--card); backdrop-filter: blur(16px);
@@ -136,7 +130,6 @@
             white-space: nowrap; overflow-x: auto;
         }
 
-        /* New Plan Modal */
         .modal-backdrop {
             position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
             z-index: 2000; display: none; align-items: center; justify-content: center;
@@ -160,7 +153,6 @@
             display: flex; flex-direction: column; gap: 7px;
         }
 
-        /* Crisp Map Markers */
         .map-badge {
             background: #0f172a; color: #fff; border: 2px solid #0284c7; padding: 3px 7px;
             border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 800;
@@ -176,7 +168,6 @@
 
 <div id="map"></div>
 
-<!-- Top Bar -->
 <div class="top-bar">
     <div class="logo">
         <span class="logo-badge">✈</span> aero2sim
@@ -198,7 +189,6 @@
     </div>
 </div>
 
-<!-- Left Floating Card: Runways & Wind -->
 <div class="float-card card-runways" id="card-runways">
     <div class="card-header">
         <span>Runways</span>
@@ -223,7 +213,6 @@
     </div>
 </div>
 
-<!-- Center-Left Floating Card: Weather & Charts -->
 <div class="float-card card-weather" id="card-weather">
     <div class="card-header">
         <span>Weather & Charts</span>
@@ -252,7 +241,6 @@
     </div>
 </div>
 
-<!-- Right Floating Card: Load & Fuel -->
 <div class="float-card card-load" id="card-load">
     <div class="card-header">
         <span>Load & Fuel</span>
@@ -297,7 +285,6 @@
     </div>
 </div>
 
-<!-- Bottom Floating Route Bar -->
 <div class="bottom-route" id="card-route">
     <div class="card-header">
         <span>Route & MSFS 2024 Export</span>
@@ -312,7 +299,6 @@
     </div>
 </div>
 
-<!-- New Flight Plan Modal -->
 <div class="modal-backdrop" id="modal-bg">
     <div class="modal">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -349,7 +335,6 @@
 
         <button class="icon-btn btn-accent" style="padding:11px; font-size:13px;" onclick="submitNewPlan()">Generate Flight Plan</button>
 
-        <!-- SimBrief OFP Sync -->
         <div class="sb-box">
             <label style="font-size:10.5px; font-weight:700; color:var(--blue);">OR IMPORT LATEST SIMBRIEF OFP</label>
             <div style="display:flex; gap:6px;">
@@ -363,46 +348,48 @@
 
 <script>
     function loadScript(src) {
-        return new Promise((res, rej) => {
-            const s = document.createElement('script');
+        return new Promise(function(res, rej) {
+            var s = document.createElement('script');
             s.src = src; s.onload = res; s.onerror = rej;
             document.head.appendChild(s);
         });
     }
     function loadCSS(href) {
-        const l = document.createElement('link');
+        var l = document.createElement('link');
         l.rel = 'stylesheet'; l.href = href;
         document.head.appendChild(l);
     }
 
-    const LEAFLET_CSS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
-    const LEAFLET_JS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
-    const PAPA_JS = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
-    const TILE_OSM = ['https:/', 'tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+    var LEAFLET_CSS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
+    var LEAFLET_JS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
+    var PAPA_JS = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
+    var TILE_OSM = ['https:/', 'tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
 
-    const URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
-    const URL_RWYS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'runways.csv'].join('/');
-    const URL_METAR = ['https:/', 'metar.vatsim.net', 'metar.php?id='].join('/');
-    const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
-    const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
-    const URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
-    const URL_SIMBRIEF_BASE = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&'].join('/');
+    var URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
+    var URL_RWYS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'runways.csv'].join('/');
+    var URL_METAR = ['https:/', 'metar.vatsim.net', 'metar.php?id='].join('/');
+    var URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
+    var URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
+    var URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
+    var URL_SIMBRIEF_BASE = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&'].join('/');
 
-    let map, baseLayer, routeLayer;
-    let isDark = false;
-    let unit = 'KG';
-    let rwyTab = 'DEP';
-    let plan = null;
+    var map, baseLayer, routeLayer;
+    var isDark = false;
+    var unit = 'KG';
+    var rwyTab = 'DEP';
+    var plan = null;
 
-    let AIRPORTS = {
+    var AIRPORTS = {
         "EGCC": { name: "Manchester Airport", lat: 53.3537, lon: -2.2750, elev: 257, rwys: [{id:"05L",hdg:50},{id:"23R",hdg:230},{id:"05R",hdg:50},{id:"23L",hdg:230}] },
         "EIDW": { name: "Dublin International", lat: 53.4213, lon: -6.2701, elev: 242, rwys: [{id:"10R",hdg:100},{id:"28L",hdg:280},{id:"10L",hdg:100},{id:"28R",hdg:280}] },
         "EGLL": { name: "London Heathrow", lat: 51.4700, lon: -0.4543, elev: 83, rwys: [{id:"09L",hdg:90},{id:"27R",hdg:270}] },
         "KJFK": { name: "New York JFK", lat: 40.6413, lon: -73.7781, elev: 13, rwys: [{id:"04L",hdg:40},{id:"22R",hdg:220}] }
     };
-    let APT_LIST = Object.entries(AIRPORTS).map(([icao, d]) => ({ icao, ...d }));
+    var APT_LIST = Object.keys(AIRPORTS).map(function(icao) {
+        return Object.assign({ icao: icao }, AIRPORTS[icao]);
+    });
 
-    const AIRCRAFT_GROUPS = {
+    var AIRCRAFT_GROUPS = {
         "Airbus": {
             "A319-100": { name: "Airbus A319-100", tas: 445, burnKg: 2150, oewKg: 40800, maxPax: 140, alt: 37000 },
             "A320neo": { name: "Airbus A320neo", tas: 450, burnKg: 2350, oewKg: 42600, maxPax: 180, alt: 37000 },
@@ -440,7 +427,7 @@
         }
     };
 
-    const SIMBRIEF_ICAO_MAP = {
+    var SIMBRIEF_ICAO_MAP = {
         "A319": "A319-100", "A320": "A320neo", "A20N": "A320neo", "A321": "A321LR", "A21N": "A321LR",
         "A332": "A330-200", "A333": "A330-300", "A339": "A330-300", "A359": "A350-900", "A388": "A380-800",
         "B737": "B737-700", "B738": "B737-800", "B38M": "B737-MAX8", "B748": "B747-8i",
@@ -449,20 +436,23 @@
         "C700": "C700", "C25C": "C25C", "AT76": "ATR72", "TBM9": "TBM930", "PC12": "PC12", "B350": "B350", "C172": "C172"
     };
 
-    const AIRCRAFT = {};
-    Object.values(AIRCRAFT_GROUPS).forEach(grp => Object.assign(AIRCRAFT, grp));
+    var AIRCRAFT = {};
+    Object.keys(AIRCRAFT_GROUPS).forEach(function(grp) {
+        Object.assign(AIRCRAFT, AIRCRAFT_GROUPS[grp]);
+    });
 
     function populateAircraftMenus() {
-        const selects = [document.getElementById('in-ac'), document.getElementById('quick-ac-select')];
-        selects.forEach(sel => {
+        var selects = [document.getElementById('in-ac'), document.getElementById('quick-ac-select')];
+        selects.forEach(function(sel) {
             sel.innerHTML = '';
-            Object.entries(AIRCRAFT_GROUPS).forEach(([groupName, planes]) => {
-                const og = document.createElement('optgroup');
+            Object.keys(AIRCRAFT_GROUPS).forEach(function(groupName) {
+                var og = document.createElement('optgroup');
                 og.label = groupName;
-                Object.entries(planes).forEach(([code, info]) => {
-                    const opt = document.createElement('option');
+                var planes = AIRCRAFT_GROUPS[groupName];
+                Object.keys(planes).forEach(function(code) {
+                    var opt = document.createElement('option');
                     opt.value = code;
-                    opt.innerText = `${code} — \({info.name}`;
+                    opt.innerText = code + ' — ' + planes[code].name;
                     og.appendChild(opt);
                 });
                 sel.appendChild(og);
@@ -471,24 +461,26 @@
         });
     }
 
-    setInterval(() => {
+    setInterval(function() {
         document.getElementById('zulu-time').innerText = new Date().toISOString().substring(11, 16) + 'Z';
     }, 1000);
 
     function toggleCollapse(cardId, btn) {
-        const card = document.getElementById(cardId);
-        const isCollapsed = card.classList.toggle('collapsed');
-        const isBottom = cardId === 'card-route';
+        var card = document.getElementById(cardId);
+        var isCollapsed = card.classList.toggle('collapsed');
+        var isBottom = cardId === 'card-route';
         btn.innerText = isCollapsed ? (isBottom ? '▲' : '▼') : (isBottom ? '▼' : '▲');
     }
 
     function collapseAll() {
-        const cards = ['card-runways', 'card-weather', 'card-load', 'card-route'];
-        const anyOpen = cards.some(id => !document.getElementById(id).classList.contains('collapsed'));
-        cards.forEach(id => {
-            const card = document.getElementById(id);
-            const btn = card.querySelector('.collapse-arrow');
-            const isBottom = id === 'card-route';
+        var cards = ['card-runways', 'card-weather', 'card-load', 'card-route'];
+        var anyOpen = cards.some(function(id) {
+            return !document.getElementById(id).classList.contains('collapsed');
+        });
+        cards.forEach(function(id) {
+            var card = document.getElementById(id);
+            var btn = card.querySelector('.collapse-arrow');
+            var isBottom = id === 'card-route';
             if (anyOpen) {
                 card.classList.add('collapsed');
                 btn.innerText = isBottom ? '▲' : '▼';
@@ -506,7 +498,7 @@
     }
 
     function openModal() {
-        const saved = localStorage.getItem('simbrief_id');
+        var saved = localStorage.getItem('simbrief_id');
         if (saved) document.getElementById('sb-user').value = saved;
         document.getElementById('modal-bg').style.display = 'flex';
     }
@@ -514,82 +506,86 @@
 
     async function loadGlobalDB() {
         try {
-            const [aRes, rRes] = await Promise.all([fetch(URL_APTS), fetch(URL_RWYS)]);
-            const apts = Papa.parse(await aRes.text(), { header: true, skipEmptyLines: true }).data;
-            const rwys = Papa.parse(await rRes.text(), { header: true, skipEmptyLines: true }).data;
-            const rMap = {};
-            rwys.forEach(r => {
+            var res = await Promise.all([fetch(URL_APTS), fetch(URL_RWYS)]);
+            var apts = Papa.parse(await res[0].text(), { header: true, skipEmptyLines: true }).data;
+            var rwys = Papa.parse(await res[1].text(), { header: true, skipEmptyLines: true }).data;
+            var rMap = {};
+            rwys.forEach(function(r) {
                 if (!r.airport_ident) return;
                 if (!rMap[r.airport_ident]) rMap[r.airport_ident] = [];
                 if (r.le_ident && r.le_heading_degT) rMap[r.airport_ident].push({ id: r.le_ident, hdg: parseFloat(r.le_heading_degT) });
                 if (r.he_ident && r.he_heading_degT) rMap[r.airport_ident].push({ id: r.he_ident, hdg: parseFloat(r.he_heading_degT) });
             });
-            const db = {}, list = [];
-            apts.forEach(a => {
-                const c = (a.ident || '').trim().toUpperCase();
+            var db = {}, list = [];
+            apts.forEach(function(a) {
+                var c = (a.ident || '').trim().toUpperCase();
                 if (!c || a.type === 'closed' || a.type === 'heliport') return;
-                const lat = parseFloat(a.latitude_deg), lon = parseFloat(a.longitude_deg);
+                var lat = parseFloat(a.latitude_deg), lon = parseFloat(a.longitude_deg);
                 if (!isNaN(lat) && !isNaN(lon)) {
-                    const obj = { icao: c, name: a.name || c, lat, lon, elev: parseInt(a.elevation_ft) || 0, rwys: rMap[c] || [{id:"36",hdg:360},{id:"18",hdg:180}] };
+                    var obj = { icao: c, name: a.name || c, lat: lat, lon: lon, elev: parseInt(a.elevation_ft) || 0, rwys: rMap[c] || [{id:"36",hdg:360},{id:"18",hdg:180}] };
                     db[c] = obj; list.push(obj);
                 }
             });
             AIRPORTS = db; APT_LIST = list;
-            document.getElementById('db-pill').innerText = `\){list.length.toLocaleString()} Airports`;
-        } catch {
-            document.getElementById('db-pill').innerText = `Global DB`;
+            document.getElementById('db-pill').innerText = list.length.toLocaleString() + ' Airports';
+        } catch (e) {
+            document.getElementById('db-pill').innerText = 'Global DB';
         }
     }
 
     function filterApts(which) {
-        const q = document.getElementById(`in-\({which}`).value.trim().toUpperCase();
-        const box = document.getElementById(`drop-\){which}`);
+        var q = document.getElementById('in-' + which).value.trim().toUpperCase();
+        var box = document.getElementById('drop-' + which);
         if (q.length < 2) { box.style.display = 'none'; return; }
-        const hits = APT_LIST.filter(a => a.icao.startsWith(q) || a.name.toUpperCase().includes(q)).slice(0, 6);
-        box.innerHTML = hits.map(h => `<div class="ac-opt" onclick="pickApt('\${which}','\({h.icao}')"><b>\){h.icao}</b> — \({h.name}</div>`).join('');
+        var hits = APT_LIST.filter(function(a) {
+            return a.icao.indexOf(q) === 0 || a.name.toUpperCase().indexOf(q) !== -1;
+        }).slice(0, 6);
+        box.innerHTML = hits.map(function(h) {
+            return '<div class="ac-opt" onclick="pickApt(\'' + which + '\',\'' + h.icao + '\')"><b>' + h.icao + '</b> — ' + h.name + '</div>';
+        }).join('');
         box.style.display = hits.length ? 'block' : 'none';
     }
 
     function pickApt(which, icao) {
-        document.getElementById(`in-\){which}`).value = icao;
-        document.getElementById(`drop-\({which}`).style.display = 'none';
+        document.getElementById('in-' + which).value = icao;
+        document.getElementById('drop-' + which).style.display = 'none';
     }
 
     function parseWind(metar) {
-        const m = metar.match(/(\d{3})(\d{2})KT/);
+        var m = metar.match(/(\d{3})(\d{2})KT/);
         return m ? { dir: parseInt(m[1], 10), spd: parseInt(m[2], 10) } : { dir: 240, spd: 10 };
     }
 
     function bestRunway(wind, rwys) {
-        let best = rwys[0], minDiff = 360;
-        rwys.forEach(r => {
-            const diff = Math.abs(((wind.dir - r.hdg + 540) % 360) - 180);
+        var best = rwys[0], minDiff = 360;
+        rwys.forEach(function(r) {
+            var diff = Math.abs(((wind.dir - r.hdg + 540) % 360) - 180);
             if (diff < minDiff) { minDiff = diff; best = r; }
         });
         return best;
     }
 
     function projectPt(lat, lon, brngDeg, distNM) {
-        const R = 3440.065, b = brngDeg * Math.PI / 180;
-        const lat1 = lat * Math.PI / 180, lon1 = lon * Math.PI / 180;
-        const lat2 = Math.asin(Math.sin(lat1)*Math.cos(distNM/R) + Math.cos(lat1)*Math.sin(distNM/R)*Math.cos(b));
-        const lon2 = lon1 + Math.atan2(Math.sin(b)*Math.sin(distNM/R)*Math.cos(lat1), Math.cos(distNM/R)-Math.sin(lat1)*Math.sin(lat2));
+        var R = 3440.065, b = brngDeg * Math.PI / 180;
+        var lat1 = lat * Math.PI / 180, lon1 = lon * Math.PI / 180;
+        var lat2 = Math.asin(Math.sin(lat1)*Math.cos(distNM/R) + Math.cos(lat1)*Math.sin(distNM/R)*Math.cos(b));
+        var lon2 = lon1 + Math.atan2(Math.sin(b)*Math.sin(distNM/R)*Math.cos(lat1), Math.cos(distNM/R)-Math.sin(lat1)*Math.sin(lat2));
         return { lat: +(lat2*180/Math.PI).toFixed(4), lon: +(lon2*180/Math.PI).toFixed(4) };
     }
 
     function distNM(lat1, lon1, lat2, lon2) {
-        const R = 3440.065, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+        var R = 3440.065, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
         return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
     }
 
     async function getMetar(icao) {
         try {
-            const r = await fetch(URL_METAR + icao);
-            const t = await r.text();
-            return t.trim() || `\){icao} AUTO 24011KT 9999 FEW035 14/08 Q1018`;
-        } catch {
-            return `\({icao} 24011KT 9999 SCT040 15/07 Q1016`;
+            var r = await fetch(URL_METAR + icao);
+            var t = await r.text();
+            return t.trim() || (icao + ' AUTO 24011KT 9999 FEW035 14/08 Q1018');
+        } catch (e) {
+            return icao + ' 24011KT 9999 SCT040 15/07 Q1016';
         }
     }
 
@@ -609,12 +605,11 @@
         );
     }
 
-    // Fixed SimBrief OFP Sync (Handles both Numeric Pilot ID & Username)
     async function importSimBrief() {
-        const rawInput = document.getElementById('sb-user').value.trim();
-        const msgEl = document.getElementById('sb-msg');
-        const btn = document.getElementById('sb-sync-btn');
-        if (!rawInput) return alert("Enter your SimBrief username or numeric Pilot ID first!");
+        var rawInput = document.getElementById('sb-user').value.trim();
+        var msgEl = document.getElementById('sb-msg');
+        var btn = document.getElementById('sb-sync-btn');
+        if (!rawInput) return alert('Enter your SimBrief username or numeric Pilot ID first!');
 
         localStorage.setItem('simbrief_id', rawInput);
         btn.innerText = 'Syncing...';
@@ -623,20 +618,20 @@
         msgEl.innerText = 'Connecting to SimBrief Dispatch API...';
 
         try {
-            const isNumeric = /^\d+$/.test(rawInput);
-            const param = isNumeric ? `userid=\){encodeURIComponent(rawInput)}` : `username=\({encodeURIComponent(rawInput)}`;
-            const res = await fetch(URL_SIMBRIEF_BASE + param);
-            const data = await res.json();
+            var isNumeric = /^\d+$/.test(rawInput);
+            var param = isNumeric ? ('userid=' + encodeURIComponent(rawInput)) : ('username=' + encodeURIComponent(rawInput));
+            var res = await fetch(URL_SIMBRIEF_BASE + param);
+            var data = await res.json();
 
             if (!res.ok || !data.origin || !data.destination) {
-                const errText = data?.fetch?.status || "No generated OFP found for this user.";
+                var errText = (data && data.fetch && data.fetch.status) ? data.fetch.status : 'No generated OFP found for this user.';
                 throw new Error(errText);
             }
 
-            const depCode = data.origin.icao_code;
-            const arrCode = data.destination.icao_code;
-            const sbIcao = (data.aircraft?.icaocode || '').toUpperCase();
-            const matchedAc = SIMBRIEF_ICAO_MAP[sbIcao] || (AIRCRAFT[sbIcao] ? sbIcao : 'A320neo');
+            var depCode = data.origin.icao_code;
+            var arrCode = data.destination.icao_code;
+            var sbIcao = (data.aircraft && data.aircraft.icaocode) ? data.aircraft.icaocode.toUpperCase() : '';
+            var matchedAc = SIMBRIEF_ICAO_MAP[sbIcao] || (AIRCRAFT[sbIcao] ? sbIcao : 'A320neo');
 
             document.getElementById('in-dep').value = depCode;
             document.getElementById('in-arr').value = arrCode;
@@ -644,28 +639,31 @@
 
             await buildPlan(depCode, arrCode, matchedAc, 'IFR');
 
-            // Apply Official SimBrief Cruise Altitude, Fuel, Pax & Navlog Waypoints
-            if (data.general?.initial_altitude) {
+            if (data.general && data.general.initial_altitude) {
                 plan.cruiseAlt = parseInt(data.general.initial_altitude, 10) || plan.cruiseAlt;
-                document.getElementById('load-fl').innerText = `FL\){Math.round(plan.cruiseAlt / 100)}`;
+                document.getElementById('load-fl').innerText = 'FL' + Math.round(plan.cruiseAlt / 100);
             }
-            if (data.weights?.pax_count) {
-                const paxSlider = document.getElementById('pax-slider');
-                const sbPax = parseInt(data.weights.pax_count, 10);
+            if (data.weights && data.weights.pax_count) {
+                var paxSlider = document.getElementById('pax-slider');
+                var sbPax = parseInt(data.weights.pax_count, 10);
                 if (sbPax > parseInt(paxSlider.max, 10)) paxSlider.max = sbPax;
                 paxSlider.value = sbPax;
                 recalcWeights();
             }
             if (data.navlog && Array.isArray(data.navlog.fix)) {
                 plan.waypoints = data.navlog.fix
-                    .filter(f => f.ident && f.ident !== depCode && f.ident !== arrCode && !isNaN(parseFloat(f.pos_lat)))
-                    .map(f => ({
-                        id: f.ident,
-                        lat: parseFloat(f.pos_lat),
-                        lon: parseFloat(f.pos_long),
-                        alt: parseInt(f.altitude_feet, 10) || plan.cruiseAlt
-                    }));
-                const routeStr = [depCode, data.general?.route, arrCode].filter(Boolean).join(' ');
+                    .filter(function(f) {
+                        return f.ident && f.ident !== depCode && f.ident !== arrCode && !isNaN(parseFloat(f.pos_lat));
+                    })
+                    .map(function(f) {
+                        return {
+                            id: f.ident,
+                            lat: parseFloat(f.pos_lat),
+                            lon: parseFloat(f.pos_long),
+                            alt: parseInt(f.altitude_feet, 10) || plan.cruiseAlt
+                        };
+                    });
+                var routeStr = [depCode, data.general ? data.general.route : '', arrCode].filter(Boolean).join(' ');
                 document.getElementById('route-string').innerText = routeStr;
                 renderMapRoute();
             }
@@ -676,61 +674,72 @@
         } catch (err) {
             btn.innerText = 'Sync OFP';
             msgEl.style.color = '#ef4444';
-            msgEl.innerText = `⚠️ \({err.message} (Make sure you clicked "Generate Flight" in SimBrief first)`;
+            msgEl.innerText = '⚠️ ' + err.message;
         }
     }
 
     async function buildPlan(depCode, arrCode, acCode, rules) {
-        const dep = AIRPORTS[depCode], arr = AIRPORTS[arrCode];
-        if (!dep || !arr) return alert("Airport ICAO not found!");
-        const ac = AIRCRAFT[acCode] || AIRCRAFT["A320neo"];
+        var dep = AIRPORTS[depCode], arr = AIRPORTS[arrCode];
+        if (!dep || !arr) return alert('Airport ICAO not found!');
+        var ac = AIRCRAFT[acCode] || AIRCRAFT['A320neo'];
 
         document.getElementById('quick-ac-select').value = acCode;
 
-        const [depMetar, arrMetar] = await Promise.all([getMetar(depCode), getMetar(arrCode)]);
-        const depWind = parseWind(depMetar), arrWind = parseWind(arrMetar);
-        const depRwy = bestRunway(depWind, dep.rwys);
-        const arrRwy = bestRunway(arrWind, arr.rwys);
+        var wxRes = await Promise.all([getMetar(depCode), getMetar(arrCode)]);
+        var depMetar = wxRes[0], arrMetar = wxRes[1];
+        var depWind = parseWind(depMetar), arrWind = parseWind(arrMetar);
+        var depRwy = bestRunway(depWind, dep.rwys);
+        var arrRwy = bestRunway(arrWind, arr.rwys);
 
-        const dist = distNM(dep.lat, dep.lon, arr.lat, arr.lon);
-        const cruiseAlt = rules === 'VFR' ? Math.min(ac.alt, 8500) : (dist < 250 ? 24000 : ac.alt);
-        const eteHours = (dist / ac.tas) + 0.25;
-        const mins = Math.round(eteHours * 60);
+        var dist = distNM(dep.lat, dep.lon, arr.lat, arr.lon);
+        var cruiseAlt = rules === 'VFR' ? Math.min(ac.alt, 8500) : (dist < 250 ? 24000 : ac.alt);
+        var eteHours = (dist / ac.tas) + 0.25;
+        var mins = Math.round(eteHours * 60);
 
-        const waypoints = [];
+        var waypoints = [];
         if (rules === 'IFR' && dist > 30) {
-            const sid = projectPt(dep.lat, dep.lon, depRwy.hdg, 12);
-            waypoints.push({ id: `SID_\){depRwy.id}`, lat: sid.lat, lon: sid.lon, alt: 6000 });
+            var sid = projectPt(dep.lat, dep.lon, depRwy.hdg, 12);
+            waypoints.push({ id: 'SID_' + depRwy.id, lat: sid.lat, lon: sid.lon, alt: 6000 });
             waypoints.push({ id: 'TOC', lat: +((dep.lat*0.7 + arr.lat*0.3)).toFixed(4), lon: +((dep.lon*0.7 + arr.lon*0.3)).toFixed(4), alt: cruiseAlt });
             waypoints.push({ id: 'TOD', lat: +((dep.lat*0.3 + arr.lat*0.7)).toFixed(4), lon: +((dep.lon*0.3 + arr.lon*0.7)).toFixed(4), alt: cruiseAlt });
-            const star = projectPt(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 15);
-            waypoints.push({ id: `STAR_\({arrRwy.id}`, lat: star.lat, lon: star.lon, alt: 5000 });
+            var star = projectPt(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 15);
+            waypoints.push({ id: 'STAR_' + arrRwy.id, lat: star.lat, lon: star.lon, alt: 5000 });
         }
 
-        plan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, acCode, ac, rules, cruiseAlt, dist, eteHours, depMetar, arrMetar, depWind, arrWind, depRwy, arrRwy, waypoints };
+        plan = {
+            dep: Object.assign({ icao: depCode }, dep),
+            arr: Object.assign({ icao: arrCode }, arr),
+            acCode: acCode, ac: ac, rules: rules, cruiseAlt: cruiseAlt, dist: dist,
+            eteHours: eteHours, depMetar: depMetar, arrMetar: arrMetar,
+            depWind: depWind, arrWind: arrWind, depRwy: depRwy, arrRwy: arrRwy, waypoints: waypoints
+        };
 
-        document.getElementById('sum-route').innerText = `\){depCode} ➔ \({arrCode}`; document.getElementById('sum-rules').innerText = rules; document.getElementById('sum-ac').innerText = acCode; document.getElementById('sum-ete').innerText = `\){Math.floor(mins/60)}:\({String(mins\%60).padStart(2,'0')}`; document.getElementById('sum-dist').innerText = `\){dist} NM`;
+        document.getElementById('sum-route').innerText = depCode + ' ➔ ' + arrCode;
+        document.getElementById('sum-rules').innerText = rules;
+        document.getElementById('sum-ac').innerText = acCode;
+        document.getElementById('sum-ete').innerText = Math.floor(mins/60) + ':' + String(mins%60).padStart(2, '0');
+        document.getElementById('sum-dist').innerText = dist + ' NM';
 
-        document.getElementById('wx-dep-id').innerText = `🛫 \({depCode}`; document.getElementById('wx-arr-id').innerText = `🛬 \){arrCode}`;
+        document.getElementById('wx-dep-id').innerText = '🛫 ' + depCode;
+        document.getElementById('wx-arr-id').innerText = '🛬 ' + arrCode;
         document.getElementById('wx-dep-raw').innerText = depMetar;
         document.getElementById('wx-arr-raw').innerText = arrMetar;
-        document.getElementById('chart-links').innerHTML = `
-            <a class="chart-link" target="_blank" href="\${URL_CHARTFOX}\({depCode}">📑 \){depCode} SID Charts</a>
-            <a class="chart-link" target="_blank" href="\${URL_CHARTFOX}\({arrCode}">📑 \){arrCode} STAR Charts</a>
-            <a class="chart-link" target="_blank" href="\${URL_SKYVECTOR}\({depCode}">🗺️ \){depCode} Plates</a>
-            <a class="chart-link" target="_blank" href="\${URL_SKYVECTOR}\({arrCode}">🗺️ \){arrCode} Plates</a>
-        `;
+        document.getElementById('chart-links').innerHTML =
+            '<a class="chart-link" target="_blank" href="' + URL_CHARTFOX + depCode + '">📑 ' + depCode + ' SID Charts</a>' +
+            '<a class="chart-link" target="_blank" href="' + URL_CHARTFOX + arrCode + '">📑 ' + arrCode + ' STAR Charts</a>' +
+            '<a class="chart-link" target="_blank" href="' + URL_SKYVECTOR + depCode + '">🗺️ ' + depCode + ' Plates</a>' +
+            '<a class="chart-link" target="_blank" href="' + URL_SKYVECTOR + arrCode + '">🗺️ ' + arrCode + ' Plates</a>';
 
-        const routeStr = [depCode, ...waypoints.map(w => w.id), arrCode].join(' ');
+        var routeStr = [depCode].concat(waypoints.map(function(w) { return w.id; })).concat([arrCode]).join(' ');
         document.getElementById('route-string').innerText = routeStr;
-        document.getElementById('vatsim-btn').href = `\({URL_VATSIM}\){depCode}&arrival=\({arrCode}&route=\){encodeURIComponent(routeStr)}`;
+        document.getElementById('vatsim-btn').href = URL_VATSIM + depCode + '&arrival=' + arrCode + '&route=' + encodeURIComponent(routeStr);
 
         document.getElementById('tab-dep').innerText = depCode;
         document.getElementById('tab-arr').innerText = arrCode;
-        const paxSlider = document.getElementById('pax-slider');
+        var paxSlider = document.getElementById('pax-slider');
         paxSlider.max = ac.maxPax;
         paxSlider.value = Math.round(ac.maxPax * 0.82);
-        document.getElementById('load-fl').innerText = rules === 'VFR' ? `\({cruiseAlt} FT` : `FL\){cruiseAlt/100}`;
+        document.getElementById('load-fl').innerText = rules === 'VFR' ? (cruiseAlt + ' FT') : ('FL' + (cruiseAlt/100));
 
         switchRwyTab('DEP');
         recalcWeights();
@@ -741,28 +750,49 @@
         rwyTab = tab;
         document.getElementById('tab-dep').classList.toggle('active', tab === 'DEP');
         document.getElementById('tab-arr').classList.toggle('active', tab === 'ARR');
-        const apt = tab === 'DEP' ? plan.dep : plan.arr;
-        const activeRwy = tab === 'DEP' ? plan.depRwy : plan.arrRwy;
-        const sel = document.getElementById('rwy-select');
-        sel.innerHTML = apt.rwys.map(r => `<option value="\({r.id}" \){r.id === activeRwy.id ? 'selected' : ''}>RWY \({r.id}</option>`).join(''); drawRunwayDiagram(); }  function manualRwyChange() { const id = document.getElementById('rwy-select').value; if (rwyTab === 'DEP') plan.depRwy = plan.dep.rwys.find(r => r.id === id); else plan.arrRwy = plan.arr.rwys.find(r => r.id === id); drawRunwayDiagram(); }  function drawRunwayDiagram() { const rwy = rwyTab === 'DEP' ? plan.depRwy : plan.arrRwy; const wind = rwyTab === 'DEP' ? plan.depWind : plan.arrWind; const angleRad = ((wind.dir - rwy.hdg) * Math.PI) / 180; const headwind = Math.round(wind.spd * Math.cos(angleRad)); const crosswind = Math.abs(Math.round(wind.spd * Math.sin(angleRad)));  document.getElementById('wind-readout').innerText = `Wind \){String(wind.dir).padStart(3,'0')}° \({wind.spd} kt`; document.getElementById('wind-comp').innerText = `\){headwind >= 0 ? 'Headwind' : 'Tailwind'} \({Math.abs(headwind)} • Crosswind \){crosswind} kt`;
+        var apt = tab === 'DEP' ? plan.dep : plan.arr;
+        var activeRwy = tab === 'DEP' ? plan.depRwy : plan.arrRwy;
+        var sel = document.getElementById('rwy-select');
+        sel.innerHTML = apt.rwys.map(function(r) {
+            return '<option value="' + r.id + '"' + (r.id === activeRwy.id ? ' selected' : '') + '>RWY ' + r.id + '</option>';
+        }).join('');
+        drawRunwayDiagram();
+    }
 
-        const opp = String(((Math.round(rwy.hdg / 10) + 18 - 1) % 36) + 1).padStart(2, '0');
-        document.getElementById('rwy-svg-box').innerHTML = `
-            <svg width="230" height="130" viewBox="0 0 240 140">
-                <g transform="rotate(\${wind.dir}, 120, 70)" opacity="0.35">
-                    <line x1="60" y1="20" x2="60" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="120" y1="15" x2="120" y2="125" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="180" y1="20" x2="180" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <polygon points="120,128 115,118 125,118" fill="#0284c7"/>
-                </g>
-                <g transform="rotate(\${rwy.hdg}, 120, 70)">
-                    <rect x="108" y="18" width="24" height="104" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-                    <line x1="120" y1="36" x2="120" y2="104" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 6"/>
-                    <rect x="110" y="96" width="20" height="14" rx="2" fill="#10b981"/>
-                    <text x="120" y="106" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="monospace">\${rwy.id}</text>
-                    <text x="120" y="30" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace">\${opp}</text>
-                </g>
-            </svg>`;
+    function manualRwyChange() {
+        var id = document.getElementById('rwy-select').value;
+        if (rwyTab === 'DEP') plan.depRwy = plan.dep.rwys.find(function(r) { return r.id === id; });
+        else plan.arrRwy = plan.arr.rwys.find(function(r) { return r.id === id; });
+        drawRunwayDiagram();
+    }
+
+    function drawRunwayDiagram() {
+        var rwy = rwyTab === 'DEP' ? plan.depRwy : plan.arrRwy;
+        var wind = rwyTab === 'DEP' ? plan.depWind : plan.arrWind;
+        var angleRad = ((wind.dir - rwy.hdg) * Math.PI) / 180;
+        var headwind = Math.round(wind.spd * Math.cos(angleRad));
+        var crosswind = Math.abs(Math.round(wind.spd * Math.sin(angleRad)));
+
+        document.getElementById('wind-readout').innerText = 'Wind ' + String(wind.dir).padStart(3, '0') + '° ' + wind.spd + ' kt';
+        document.getElementById('wind-comp').innerText = (headwind >= 0 ? 'Headwind ' : 'Tailwind ') + Math.abs(headwind) + ' • Crosswind ' + crosswind + ' kt';
+
+        var opp = String(((Math.round(rwy.hdg / 10) + 18 - 1) % 36) + 1).padStart(2, '0');
+        document.getElementById('rwy-svg-box').innerHTML =
+            '<svg width="230" height="130" viewBox="0 0 240 140">' +
+                '<g transform="rotate(' + wind.dir + ', 120, 70)" opacity="0.35">' +
+                    '<line x1="60" y1="20" x2="60" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>' +
+                    '<line x1="120" y1="15" x2="120" y2="125" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>' +
+                    '<line x1="180" y1="20" x2="180" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>' +
+                    '<polygon points="120,128 115,118 125,118" fill="#0284c7"/>' +
+                '</g>' +
+                '<g transform="rotate(' + rwy.hdg + ', 120, 70)">' +
+                    '<rect x="108" y="18" width="24" height="104" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>' +
+                    '<line x1="120" y1="36" x2="120" y2="104" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 6"/>' +
+                    '<rect x="110" y="96" width="20" height="14" rx="2" fill="#10b981"/>' +
+                    '<text x="120" y="106" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="monospace">' + rwy.id + '</text>' +
+                    '<text x="120" y="30" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace">' + opp + '</text>' +
+                '</g>' +
+            '</svg>';
     }
 
     function setUnit(u) {
@@ -774,46 +804,56 @@
 
     function recalcWeights() {
         if (!plan) return;
-        const mult = unit === 'LB' ? 2.20462 : 1;
-        const suffix = unit.toLowerCase();
-        const pax = parseInt(document.getElementById('pax-slider').value, 10);
+        var mult = unit === 'LB' ? 2.20462 : 1;
+        var suffix = unit.toLowerCase();
+        var pax = parseInt(document.getElementById('pax-slider').value, 10);
         document.getElementById('pax-val').innerText = pax;
 
-        const payloadKg = pax * 95;
-        const tripFuelKg = Math.round(plan.eteHours * plan.ac.burnKg);
-        const resFuelKg = Math.round(0.75 * plan.ac.burnKg);
-        const totalFuelKg = tripFuelKg + resFuelKg;
+        var payloadKg = pax * 95;
+        var tripFuelKg = Math.round(plan.eteHours * plan.ac.burnKg);
+        var resFuelKg = Math.round(0.75 * plan.ac.burnKg);
+        var totalFuelKg = tripFuelKg + resFuelKg;
 
-        const oew = Math.round(plan.ac.oewKg * mult);
-        const zfw = Math.round((plan.ac.oewKg + payloadKg) * mult);
-        const tow = Math.round((plan.ac.oewKg + payloadKg + totalFuelKg) * mult);
-        const ldw = Math.round((plan.ac.oewKg + payloadKg + resFuelKg) * mult);
+        var oew = Math.round(plan.ac.oewKg * mult);
+        var zfw = Math.round((plan.ac.oewKg + payloadKg) * mult);
+        var tow = Math.round((plan.ac.oewKg + payloadKg + totalFuelKg) * mult);
+        var ldw = Math.round((plan.ac.oewKg + payloadKg + resFuelKg) * mult);
 
-        document.getElementById('load-fuel').innerText = `\({Math.round(totalFuelKg * mult).toLocaleString()}\){suffix}`;
-        document.getElementById('load-trip').innerText = `\({Math.round(tripFuelKg * mult).toLocaleString()} /\){Math.round(resFuelKg * mult).toLocaleString()}`;
-        document.getElementById('w-oew').innerText = `\({oew.toLocaleString()}\){suffix}`;
-        document.getElementById('w-zfw').innerText = `\({zfw.toLocaleString()}\){suffix}`;
-        document.getElementById('w-tow').innerText = `\({tow.toLocaleString()}\){suffix}`;
-        document.getElementById('w-ldw').innerText = `\({ldw.toLocaleString()}\){suffix}`;
+        document.getElementById('load-fuel').innerText = Math.round(totalFuelKg * mult).toLocaleString() + ' ' + suffix;
+        document.getElementById('load-trip').innerText = Math.round(tripFuelKg * mult).toLocaleString() + ' / ' + Math.round(resFuelKg * mult).toLocaleString();
+        document.getElementById('w-oew').innerText = oew.toLocaleString() + ' ' + suffix;
+        document.getElementById('w-zfw').innerText = zfw.toLocaleString() + ' ' + suffix;
+        document.getElementById('w-tow').innerText = tow.toLocaleString() + ' ' + suffix;
+        document.getElementById('w-ldw').innerText = ldw.toLocaleString() + ' ' + suffix;
     }
 
     function renderMapRoute() {
         routeLayer.clearLayers();
-        const { dep, arr, waypoints, depRwy, arrRwy } = plan;
-        const pts = [[dep.lat, dep.lon], ...waypoints.map(w => [w.lat, w.lon]), [arr.lat, arr.lon]];
+        var dep = plan.dep, arr = plan.arr, waypoints = plan.waypoints, depRwy = plan.depRwy, arrRwy = plan.arrRwy;
+        var pts = [[dep.lat, dep.lon]].concat(waypoints.map(function(w) { return [w.lat, w.lon]; })).concat([[arr.lat, arr.lon]]);
 
         L.polyline(pts, { color: '#0284c7', weight: 6, opacity: 0.22 }).addTo(routeLayer);
         L.polyline(pts, { color: '#0284c7', weight: 3, dashArray: '7, 6' }).addTo(routeLayer);
 
         L.marker([dep.lat, dep.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge">\({dep.icao} (\){depRwy.id})</div>`, iconAnchor: [-8, 12] })
+            icon: L.divIcon({ className: '', html: '<div class="map-badge">' + dep.icao + ' (' + depRwy.id + ')</div>', iconAnchor: [-8, 12] })
         }).addTo(routeLayer);
 
         L.marker([arr.lat, arr.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">\({arr.icao} (\){arrRwy.id})</div>`, iconAnchor: [78, 12] })
+            icon: L.divIcon({ className: '', html: '<div class="map-badge" style="border-color:#10b981;">' + arr.icao + ' (' + arrRwy.id + ')</div>', iconAnchor: [78, 12] })
         }).addTo(routeLayer);
 
-        waypoints.forEach(w => {
+        waypoints.forEach(function(w) {
             L.marker([w.lat, w.lon], {
-                icon: L.divIcon({ className: '', html: `<div class="wpt-dot"></div>`, iconAnchor: [4, 4] })
-            }).addTo(routeLayer).bindTooltip(`\${w.id} (\({w.alt} ft)`, { direction: 'top', offset: [0, -4] }); });  map.fitBounds(pts, { paddingTopLeft: [120, 120], paddingBottomRight: [120, 120] }); }  function toMSFSCoords(lat, lon, alt = 0) { const latDir = lat >= 0 ? 'N' : 'S', lonDir = lon >= 0 ? 'E' : 'W'; const aLat = Math.abs(lat), aLon = Math.abs(lon); return `\){latDir}\({Math.floor(aLat)}°\){((aLat%1)*60).toFixed(2
+                icon: L.divIcon({ className: '', html: '<div class="wpt-dot"></div>', iconAnchor: [4, 4] })
+            }).addTo(routeLayer).bindTooltip(w.id + ' (' + w.alt + ' ft)', { direction: 'top', offset: [0, -4] });
+        });
+
+        map.fitBounds(pts, { paddingTopLeft: [120, 120], paddingBottomRight: [120, 120] });
+    }
+
+    function toMSFSCoords(lat, lon, alt) {
+        alt = alt || 0;
+        var latDir = lat >= 0 ? 'N' : 'S', lonDir = lon >= 0 ? 'E' : 'W';
+        var aLat = Math.abs(lat), aLon = Math.abs(lon);
+        return latDir + Math.floor(aLat) + '° ' + ((aLat%1)*60).toFixed(2) + '\',' + lonDir + Math.floor(aLon) + '° ' + ((aLon%1)*60).toFixed(2) + '\',+' + String(alt.

@@ -269,7 +269,6 @@
     </div>
 </div>
 
-<!-- Dynamic External Libraries Loader (Safe from URL truncation) -->
 <script>
     function loadScript(src) {
         return new Promise((resolve, reject) => {
@@ -281,16 +280,16 @@
         });
     }
 
-    const CDN_GLOBE = ['https://', 'unpkg.com', 'globe.gl@2.32.1/dist/globe.gl.min.js'].join('');
-    const CDN_PAPA = ['https://', 'unpkg.com', 'papaparse@5.4.1/papaparse.min.js'].join('');
-    const IMG_EARTH = ['https://', 'unpkg.com', 'three-globe/example/img/earth-blue-marble.jpg'].join('');
-    const IMG_BUMP = ['https://', 'unpkg.com', 'three-globe/example/img/earth-topology.png'].join('');
-    const IMG_SKY = ['https://', 'unpkg.com', 'three-globe/example/img/night-sky.png'].join('');
-    const URL_APTS = ['https://', 'davidmegginson.github.io/', 'ourairports-data/airports.csv'].join('');
-    const URL_RWYS = ['https://', 'davidmegginson.github.io/', 'ourairports-data/runways.csv'].join('');
-    const URL_METAR = ['https://', 'metar.vatsim.net/', 'metar.php?id='].join('');
-    const URL_CHARTFOX = ['https://', 'chartfox.org/'].join('');
-    const URL_SKYVECTOR = ['https://', 'skyvector.com', 'airport/'].join('');
+    const CDN_GLOBE = ['https:/', 'unpkg.com', 'globe.gl@2.32.1', 'dist', 'globe.gl.min.js'].join('/');
+    const CDN_PAPA = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
+    const IMG_EARTH = ['https:/', 'unpkg.com', 'three-globe', 'example', 'img', 'earth-blue-marble.jpg'].join('/');
+    const IMG_BUMP = ['https:/', 'unpkg.com', 'three-globe', 'example', 'img', 'earth-topology.png'].join('/');
+    const IMG_SKY = ['https:/', 'unpkg.com', 'three-globe', 'example', 'img', 'night-sky.png'].join('/');
+    const URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
+    const URL_RWYS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'runways.csv'].join('/');
+    const URL_METAR = ['https:/', 'metar.vatsim.net', 'metar.php?id='].join('/');
+    const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
+    const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
 
     let world = null;
     let currentPlan = null;

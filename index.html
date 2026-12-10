@@ -40,11 +40,9 @@
         }
         #map { position: absolute; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
 
-        /* Clean Dark Mode Filter for Free OpenStreetMap Tiles */
         body.dark .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(60%);
         }
-        /* Subtle Plan2Sim Desaturated Light Map Look */
         body:not(.dark) .leaflet-tile-pane {
             filter: saturate(55%) brightness(102%) contrast(92%);
         }
@@ -116,7 +114,7 @@
         .chart-link:hover { background: var(--blue); color: #fff; }
 
         /* Right Card: Load, Fuel & Weights */
-        .card-load { top: 76px; right: 16px; width: 290px; }
+        .card-load { top: 76px; right: 16px; width: 295px; }
         .load-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
         .stat-mini { background: var(--card-sub); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
         .stat-mini label { font-size: 10px; color: var(--muted); display: block; }
@@ -145,11 +143,11 @@
         }
         .modal {
             background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-            width: 400px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px;
+            width: 440px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px;
         }
         .modal input, .modal select {
             width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
-            background: var(--card-sub); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+            background: var(--card-sub); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
         }
         .ac-dropdown {
             background: var(--card); border: 1px solid var(--blue); border-radius: 8px; max-height: 140px;
@@ -157,6 +155,10 @@
         }
         .ac-opt { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border); }
         .ac-opt:hover { background: rgba(56, 189, 248, 0.18); }
+        .sb-box {
+            background: var(--card-sub); border: 1px dashed var(--border); border-radius: 10px; padding: 10px;
+            display: flex; flex-direction: column; gap: 7px;
+        }
 
         /* Crisp Map Markers */
         .map-badge {
@@ -264,6 +266,9 @@
     </div>
 
     <div class="card-body">
+        <div style="margin-bottom:8px;">
+            <select id="quick-ac-select" onchange="switchAircraftLive(this.value)" style="width:100%; padding:5px 8px; border-radius:7px; border:1px solid var(--border); background:var(--card-sub); color:var(--text); font-weight:700; font-family:monospace; font-size:11.5px;"></select>
+        </div>
         <div class="load-grid">
             <div class="stat-mini">
                 <label>Passengers (<span id="pax-val">148</span>)</label>
@@ -284,7 +289,7 @@
         </div>
 
         <div style="margin-top:8px;">
-            <div class="weight-row"><span style="color:var(--muted);">Empty Aircraft</span><b id="w-oew">42,600 kg</b></div>
+            <div class="weight-row"><span style="color:var(--muted);">Empty Aircraft (OEW)</span><b id="w-oew">42,600 kg</b></div>
             <div class="weight-row"><span style="color:var(--muted);">Zero Fuel Weight (ZFW)</span><b id="w-zfw">56,800 kg</b></div>
             <div class="weight-row"><span style="color:var(--muted);">Takeoff Weight (TOW)</span><b id="w-tow">59,980 kg</b></div>
             <div class="weight-row" style="border:none;"><span style="color:var(--muted);">Est. Landing Weight</span><b id="w-ldw">58,660 kg</b></div>
@@ -314,26 +319,24 @@
             <h3>Plan New Flight</h3>
             <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
-        <div>
-            <label style="font-size:11px; color:var(--muted);">Departure (ICAO or City)</label>
-            <input id="in-dep" value="EGCC" oninput="filterApts('dep')" autocomplete="off">
-            <div id="drop-dep" class="ac-dropdown"></div>
-        </div>
-        <div>
-            <label style="font-size:11px; color:var(--muted);">Arrival (ICAO or City)</label>
-            <input id="in-arr" value="EIDW" oninput="filterApts('arr')" autocomplete="off">
-            <div id="drop-arr" class="ac-dropdown"></div>
-        </div>
+
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <div>
-                <label style="font-size:11px; color:var(--muted);">Aircraft</label>
-                <select id="in-ac">
-                    <option value="A320neo">Airbus A320neo</option>
-                    <option value="B737-800">Boeing 737-800</option>
-                    <option value="A350-900">Airbus A350-900</option>
-                    <option value="TBM930">Daher TBM 930</option>
-                    <option value="C172">Cessna 172</option>
-                </select>
+                <label style="font-size:11px; color:var(--muted);">Departure (ICAO / City)</label>
+                <input id="in-dep" value="EGCC" oninput="filterApts('dep')" autocomplete="off">
+                <div id="drop-dep" class="ac-dropdown"></div>
+            </div>
+            <div>
+                <label style="font-size:11px; color:var(--muted);">Arrival (ICAO / City)</label>
+                <input id="in-arr" value="EIDW" oninput="filterApts('arr')" autocomplete="off">
+                <div id="drop-arr" class="ac-dropdown"></div>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
+            <div>
+                <label style="font-size:11px; color:var(--muted);">Aircraft Type (27 Profiles)</label>
+                <select id="in-ac"></select>
             </div>
             <div>
                 <label style="font-size:11px; color:var(--muted);">Flight Rules</label>
@@ -343,7 +346,17 @@
                 </select>
             </div>
         </div>
+
         <button class="icon-btn btn-accent" style="padding:11px; font-size:13px;" onclick="submitNewPlan()">Generate Flight Plan</button>
+
+        <!-- Optional SimBrief OFP Sync -->
+        <div class="sb-box">
+            <label style="font-size:10.5px; font-weight:700; color:var(--blue);">OR IMPORT FROM SIMBRIEF</label>
+            <div style="display:flex; gap:6px;">
+                <input id="sb-user" placeholder="SimBrief Username or Pilot ID">
+                <button class="icon-btn" onclick="importSimBrief()" style="white-space:nowrap;">Sync OFP</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -364,8 +377,6 @@
     const LEAFLET_CSS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
     const LEAFLET_JS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
     const PAPA_JS = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
-
-    // 100% Free, Keyless OpenStreetMap Tiles (Light & Dark handled via CSS filter)
     const TILE_OSM = ['https:/', 'tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
 
     const URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
@@ -374,6 +385,7 @@
     const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
     const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
     const URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
+    const URL_SIMBRIEF = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&username='].join('/');
 
     let map, baseLayer, routeLayer;
     let isDark = false;
@@ -389,13 +401,66 @@
     };
     let APT_LIST = Object.entries(AIRPORTS).map(([icao, d]) => ({ icao, ...d }));
 
-    const AIRCRAFT = {
-        "A320neo": { tas: 450, burnKg: 2350, oewKg: 42600, maxPax: 180, alt: 36000 },
-        "B737-800": { tas: 455, burnKg: 2500, oewKg: 41400, maxPax: 189, alt: 37000 },
-        "A350-900": { tas: 490, burnKg: 5800, oewKg: 115700, maxPax: 300, alt: 39000 },
-        "TBM930": { tas: 310, burnKg: 165, oewKg: 2097, maxPax: 6, alt: 28000 },
-        "C172": { tas: 115, burnKg: 25, oewKg: 767, maxPax: 3, alt: 6500 }
+    // Full SimBrief-Style Fleet Library (27 MSFS 2024 Aircraft)
+    const AIRCRAFT_GROUPS = {
+        "Airbus": {
+            "A319-100": { name: "Airbus A319-100", tas: 445, burnKg: 2150, oewKg: 40800, maxPax: 140, alt: 37000 },
+            "A320neo": { name: "Airbus A320neo", tas: 450, burnKg: 2350, oewKg: 42600, maxPax: 180, alt: 37000 },
+            "A321LR": { name: "Airbus A321LR", tas: 455, burnKg: 2750, oewKg: 48500, maxPax: 220, alt: 37000 },
+            "A330-200": { name: "Airbus A330-200", tas: 470, burnKg: 5400, oewKg: 119600, maxPax: 275, alt: 39000 },
+            "A330-300": { name: "Airbus A330-300", tas: 470, burnKg: 5700, oewKg: 124500, maxPax: 300, alt: 39000 },
+            "A350-900": { name: "Airbus A350-900", tas: 490, burnKg: 5800, oewKg: 115700, maxPax: 315, alt: 41000 },
+            "A380-800": { name: "Airbus A380-800", tas: 495, burnKg: 11200, oewKg: 276800, maxPax: 525, alt: 41000 }
+        },
+        "Boeing": {
+            "B737-700": { name: "Boeing 737-700", tas: 448, burnKg: 2250, oewKg: 38100, maxPax: 148, alt: 37000 },
+            "B737-800": { name: "Boeing 737-800", tas: 455, burnKg: 2500, oewKg: 41400, maxPax: 189, alt: 37000 },
+            "B737-MAX8": { name: "Boeing 737 MAX 8", tas: 455, burnKg: 2180, oewKg: 45070, maxPax: 189, alt: 37000 },
+            "B747-8i": { name: "Boeing 747-8 Intercontinental", tas: 500, burnKg: 9800, oewKg: 220100, maxPax: 467, alt: 41000 },
+            "B777-200LR": { name: "Boeing 777-200LR", tas: 490, burnKg: 6800, oewKg: 145150, maxPax: 301, alt: 39000 },
+            "B777-300ER": { name: "Boeing 777-300ER", tas: 495, burnKg: 7500, oewKg: 167800, maxPax: 368, alt: 39000 },
+            "B787-8": { name: "Boeing 787-8 Dreamliner", tas: 485, burnKg: 4900, oewKg: 119950, maxPax: 242, alt: 41000 },
+            "B787-9": { name: "Boeing 787-9 Dreamliner", tas: 488, burnKg: 5300, oewKg: 128850, maxPax: 290, alt: 41000 },
+            "B787-10": { name: "Boeing 787-10 Dreamliner", tas: 488, burnKg: 5600, oewKg: 135500, maxPax: 330, alt: 41000 }
+        },
+        "Regional & Business": {
+            "CRJ-700": { name: "Bombardier CRJ-700", tas: 430, burnKg: 1350, oewKg: 20060, maxPax: 70, alt: 35000 },
+            "CRJ-900": { name: "Bombardier CRJ-900", tas: 435, burnKg: 1500, oewKg: 21850, maxPax: 88, alt: 35000 },
+            "E175": { name: "Embraer E175", tas: 430, burnKg: 1450, oewKg: 21890, maxPax: 78, alt: 35000 },
+            "E195": { name: "Embraer E195", tas: 440, burnKg: 1780, oewKg: 28970, maxPax: 118, alt: 37000 },
+            "C700": { name: "Cessna Citation Longitude", tas: 475, burnKg: 820, oewKg: 10600, maxPax: 12, alt: 43000 },
+            "C25C": { name: "Cessna Citation CJ4", tas: 435, burnKg: 520, oewKg: 4660, maxPax: 8, alt: 41000 }
+        },
+        "Turboprops & GA": {
+            "ATR72": { name: "ATR 72-600", tas: 275, burnKg: 760, oewKg: 13500, maxPax: 70, alt: 22000 },
+            "TBM930": { name: "Daher TBM 930", tas: 315, burnKg: 165, oewKg: 2097, maxPax: 6, alt: 28000 },
+            "PC12": { name: "Pilatus PC-12 NGX", tas: 280, burnKg: 190, oewKg: 2810, maxPax: 9, alt: 27000 },
+            "B350": { name: "Beechcraft King Air 350i", tas: 305, burnKg: 310, oewKg: 4130, maxPax: 11, alt: 29000 },
+            "C172": { name: "Cessna 172 Skyhawk G1000", tas: 115, burnKg: 25, oewKg: 767, maxPax: 3, alt: 7500 }
+        }
     };
+
+    const AIRCRAFT = {};
+    Object.values(AIRCRAFT_GROUPS).forEach(grp => Object.assign(AIRCRAFT, grp));
+
+    function populateAircraftMenus() {
+        const selects = [document.getElementById('in-ac'), document.getElementById('quick-ac-select')];
+        selects.forEach(sel => {
+            sel.innerHTML = '';
+            Object.entries(AIRCRAFT_GROUPS).forEach(([groupName, planes]) => {
+                const og = document.createElement('optgroup');
+                og.label = groupName;
+                Object.entries(planes).forEach(([code, info]) => {
+                    const opt = document.createElement('option');
+                    opt.value = code;
+                    opt.innerText = `${code} — ${info.name}`;
+                    og.appendChild(opt);
+                });
+                sel.appendChild(og);
+            });
+            sel.value = 'A320neo';
+        });
+    }
 
     setInterval(() => {
         document.getElementById('zulu-time').innerText = new Date().toISOString().substring(11, 16) + 'Z';
@@ -515,6 +580,12 @@
         }
     }
 
+    function switchAircraftLive(newAcCode) {
+        if (!plan) return;
+        document.getElementById('in-ac').value = newAcCode;
+        buildPlan(plan.dep.icao, plan.arr.icao, newAcCode, plan.rules);
+    }
+
     function submitNewPlan() {
         closeModal();
         buildPlan(
@@ -525,10 +596,52 @@
         );
     }
 
+    // Import Official SimBrief OFP JSON by Username / Pilot ID
+    async function importSimBrief() {
+        const user = document.getElementById('sb-user').value.trim();
+        if (!user) return alert("Enter your SimBrief username or Pilot ID first!");
+        try {
+            const res = await fetch(URL_SIMBRIEF + encodeURIComponent(user));
+            const data = await res.json();
+            if (!data.origin || !data.destination) throw new Error("No OFP found");
+
+            const depCode = data.origin.icao_code;
+            const arrCode = data.destination.icao_code;
+            const sbAc = data.aircraft.icaocode || 'A320neo';
+            const matchedAc = AIRCRAFT[sbAc] ? sbAc : 'A320neo';
+
+            document.getElementById('in-dep').value = depCode;
+            document.getElementById('in-arr').value = arrCode;
+            document.getElementById('in-ac').value = matchedAc;
+            closeModal();
+
+            await buildPlan(depCode, arrCode, matchedAc, 'IFR');
+
+            // Override with exact SimBrief Navlog Fixes if available
+            if (data.navlog && Array.isArray(data.navlog.fix)) {
+                plan.waypoints = data.navlog.fix
+                    .filter(f => f.ident && f.ident !== depCode && f.ident !== arrCode && !isNaN(parseFloat(f.pos_lat)))
+                    .map(f => ({
+                        id: f.ident,
+                        lat: parseFloat(f.pos_lat),
+                        lon: parseFloat(f.pos_long),
+                        alt: parseInt(f.altitude_feet) || plan.cruiseAlt
+                    }));
+                const routeStr = [depCode, data.general.route, arrCode].filter(Boolean).join(' ');
+                document.getElementById('route-string').innerText = routeStr;
+                renderMapRoute();
+            }
+        } catch {
+            alert("Could not fetch SimBrief OFP—double-check your SimBrief username and make sure you have a generated flight plan!");
+        }
+    }
+
     async function buildPlan(depCode, arrCode, acCode, rules) {
         const dep = AIRPORTS[depCode], arr = AIRPORTS[arrCode];
         if (!dep || !arr) return alert("Airport ICAO not found!");
-        const ac = AIRCRAFT[acCode];
+        const ac = AIRCRAFT[acCode] || AIRCRAFT["A320neo"];
+
+        document.getElementById('quick-ac-select').value = acCode;
 
         const [depMetar, arrMetar] = await Promise.all([getMetar(depCode), getMetar(arrCode)]);
         const depWind = parseWind(depMetar), arrWind = parseWind(arrMetar);
@@ -733,6 +846,7 @@
     }
 
     window.onload = async () => {
+        populateAircraftMenus();
         loadCSS(LEAFLET_CSS);
         await Promise.all([loadScript(LEAFLET_JS), loadScript(PAPA_JS)]);
         map = L.map('map', { zoomControl: false }).setView([53.4, -4.0], 7);

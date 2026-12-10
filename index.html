@@ -161,14 +161,14 @@
 <div id="globeViz"></div>
 
 <div class="top-hud">
-    <div><span class="pulse"></span>3D GLOBE // DRAG TO ROTATE</div>
+    <div><span class="pulse"></span>3D GLOBE // DRAG & SCROLL TO ZOOM</div>
     <div id="zulu-clock">--:--:--Z</div>
 </div>
 
 <div class="cam-controls">
-    <button class="cam-btn" onclick="focusCamera('DEP')">🛫 Center Departure</button>
-    <button class="cam-btn" onclick="focusCamera('MID')">🌐 Center Route</button>
-    <button class="cam-btn" onclick="focusCamera('ARR')">🛬 Center Arrival</button>
+    <button class="cam-btn" onclick="focusCamera('DEP')">🛫 Zoom Departure</button>
+    <button class="cam-btn" onclick="focusCamera('MID')">🌐 Full Route Arc</button>
+    <button class="cam-btn" onclick="focusCamera('ARR')">🛬 Zoom Arrival</button>
 </div>
 
 <div class="hud-sidebar">
@@ -255,7 +255,7 @@
         </div>
 
         <div class="card">
-            <strong style="color:var(--purple);">FLIGHT LEGS (CLICK FIX TO ROTATE TO IT)</strong>
+            <strong style="color:var(--purple);">FLIGHT LEGS (CLICK FIX TO ZOOM IN)</strong>
             <table class="leg-table">
                 <thead>
                     <tr><th>FIX</th><th>TYPE</th><th>ALTITUDE</th><th>COORDS</th></tr>
@@ -359,10 +359,12 @@
             .labelResolution(2)
             .labelAltitude(0.015);
 
-        // Lock Zoom In/Out, Keep Drag-to-Rotate Active
+        // Full 3D Orbit, Pan & Smooth Scroll Zoom Enabled
         const controls = world.controls();
-        controls.enableZoom = false;
-        controls.enablePan = false;
+        controls.enableZoom = true;
+        controls.zoomSpeed = 0.85;
+        controls.minDistance = 115; // Close surface zoom without clipping inside globe
+        controls.maxDistance = 500;
         controls.enableRotate = true;
         controls.rotateSpeed = 0.7;
 
@@ -508,21 +510,21 @@
 
     function focusCamera(mode) {
         if (!currentPlan || !world) return;
-        const { dep, arr } = currentPlan;
-        const FIXED_ALT = 1.65; // Fixed comfortable globe distance
+        const { dep, arr, dist } = currentPlan;
         if (mode === 'DEP') {
-            world.pointOfView({ lat: dep.lat, lng: dep.lon, altitude: FIXED_ALT }, 900);
+            world.pointOfView({ lat: dep.lat, lng: dep.lon, altitude: 0.45 }, 1000);
         } else if (mode === 'ARR') {
-            world.pointOfView({ lat: arr.lat, lng: arr.lon, altitude: FIXED_ALT }, 900);
+            world.pointOfView({ lat: arr.lat, lng: arr.lon, altitude: 0.45 }, 1000);
         } else {
             const midLat = (dep.lat + arr.lat) / 2;
             const midLon = (dep.lon + arr.lon) / 2;
-            world.pointOfView({ lat: midLat, lng: midLon, altitude: FIXED_ALT }, 900);
+            const zoomAlt = Math.min(2.1, Math.max(0.55, dist / 1800));
+            world.pointOfView({ lat: midLat, lng: midLon, altitude: zoomAlt }, 1100);
         }
     }
 
-    function rotateToPoint(lat, lon) {
-        if (world) world.pointOfView({ lat, lng: lon, altitude: 1.65 }, 800);
+    function zoomToPoint(lat, lon) {
+        if (world) world.pointOfView({ lat, lng: lon, altitude: 0.35 }, 850);
     }
 
     async function dispatchFlight() {
@@ -584,7 +586,7 @@
             { id: arrCode, type: `ARR ${arrRwy.id}`, alt: arr.elev, lat: arr.lat, lon: arr.lon }
         ];
         document.getElementById('leg-tbody').innerHTML = allLegs.map(l => `
-            <tr class="leg-row" onclick="rotateToPoint(${l.lat}, ${l.lon})">
+            <tr class="leg-row" onclick="zoomToPoint(${l.lat}, ${l.lon})">
                 <td><b>${l.id}</b></td>
                 <td><span class="proc-pill">${l.type}</span></td>
                 <td>${l.alt.toLocaleString()} ft</td>
@@ -615,7 +617,6 @@
                 }))
             ];
 
-            // Show Clean, Non-Overlapping Airport Labels Only (Hover dots for Waypoints)
             const labels = [
                 { lat: dep.lat + 0.6, lon: dep.lon, text: `${depCode} • RWY ${depRwy.id}` },
                 { lat: arr.lat - 0.6, lon: arr.lon, text: `${arrCode} • RWY ${arrRwy.id}` }

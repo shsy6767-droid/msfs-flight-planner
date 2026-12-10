@@ -349,13 +349,14 @@
 
         <button class="icon-btn btn-accent" style="padding:11px; font-size:13px;" onclick="submitNewPlan()">Generate Flight Plan</button>
 
-        <!-- Optional SimBrief OFP Sync -->
+        <!-- SimBrief OFP Sync -->
         <div class="sb-box">
-            <label style="font-size:10.5px; font-weight:700; color:var(--blue);">OR IMPORT FROM SIMBRIEF</label>
+            <label style="font-size:10.5px; font-weight:700; color:var(--blue);">OR IMPORT LATEST SIMBRIEF OFP</label>
             <div style="display:flex; gap:6px;">
-                <input id="sb-user" placeholder="SimBrief Username or Pilot ID">
-                <button class="icon-btn" onclick="importSimBrief()" style="white-space:nowrap;">Sync OFP</button>
+                <input id="sb-user" placeholder="SimBrief Username OR Numeric Pilot ID">
+                <button class="icon-btn" id="sb-sync-btn" onclick="importSimBrief()" style="white-space:nowrap;">Sync OFP</button>
             </div>
+            <div id="sb-msg" style="font-size:10.5px; color:var(--muted); display:none;"></div>
         </div>
     </div>
 </div>
@@ -385,7 +386,7 @@
     const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
     const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
     const URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
-    const URL_SIMBRIEF = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&username='].join('/');
+    const URL_SIMBRIEF_BASE = ['https:/', 'simbrief.com', 'api', 'xml.fetcher.php?json=1&'].join('/');
 
     let map, baseLayer, routeLayer;
     let isDark = false;
@@ -401,7 +402,6 @@
     };
     let APT_LIST = Object.entries(AIRPORTS).map(([icao, d]) => ({ icao, ...d }));
 
-    // Full SimBrief-Style Fleet Library (27 MSFS 2024 Aircraft)
     const AIRCRAFT_GROUPS = {
         "Airbus": {
             "A319-100": { name: "Airbus A319-100", tas: 445, burnKg: 2150, oewKg: 40800, maxPax: 140, alt: 37000 },
@@ -440,6 +440,15 @@
         }
     };
 
+    const SIMBRIEF_ICAO_MAP = {
+        "A319": "A319-100", "A320": "A320neo", "A20N": "A320neo", "A321": "A321LR", "A21N": "A321LR",
+        "A332": "A330-200", "A333": "A330-300", "A339": "A330-300", "A359": "A350-900", "A388": "A380-800",
+        "B737": "B737-700", "B738": "B737-800", "B38M": "B737-MAX8", "B748": "B747-8i",
+        "B77L": "B777-200LR", "B77W": "B777-300ER", "B788": "B787-8", "B789": "B787-9", "B78X": "B787-10",
+        "CRJ7": "CRJ-700", "CRJ9": "CRJ-900", "E170": "E175", "E75L": "E175", "E190": "E195", "E195": "E195",
+        "C700": "C700", "C25C": "C25C", "AT76": "ATR72", "TBM9": "TBM930", "PC12": "PC12", "B350": "B350", "C172": "C172"
+    };
+
     const AIRCRAFT = {};
     Object.values(AIRCRAFT_GROUPS).forEach(grp => Object.assign(AIRCRAFT, grp));
 
@@ -453,7 +462,7 @@
                 Object.entries(planes).forEach(([code, info]) => {
                     const opt = document.createElement('option');
                     opt.value = code;
-                    opt.innerText = `${code} — ${info.name}`;
+                    opt.innerText = `${code} — \({info.name}`;
                     og.appendChild(opt);
                 });
                 sel.appendChild(og);
@@ -496,7 +505,11 @@
         document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙';
     }
 
-    function openModal() { document.getElementById('modal-bg').style.display = 'flex'; }
+    function openModal() {
+        const saved = localStorage.getItem('simbrief_id');
+        if (saved) document.getElementById('sb-user').value = saved;
+        document.getElementById('modal-bg').style.display = 'flex';
+    }
     function closeModal() { document.getElementById('modal-bg').style.display = 'none'; }
 
     async function loadGlobalDB() {
@@ -522,24 +535,24 @@
                 }
             });
             AIRPORTS = db; APT_LIST = list;
-            document.getElementById('db-pill').innerText = `${list.length.toLocaleString()} Airports`;
+            document.getElementById('db-pill').innerText = `\){list.length.toLocaleString()} Airports`;
         } catch {
             document.getElementById('db-pill').innerText = `Global DB`;
         }
     }
 
     function filterApts(which) {
-        const q = document.getElementById(`in-${which}`).value.trim().toUpperCase();
-        const box = document.getElementById(`drop-${which}`);
+        const q = document.getElementById(`in-\({which}`).value.trim().toUpperCase();
+        const box = document.getElementById(`drop-\){which}`);
         if (q.length < 2) { box.style.display = 'none'; return; }
         const hits = APT_LIST.filter(a => a.icao.startsWith(q) || a.name.toUpperCase().includes(q)).slice(0, 6);
-        box.innerHTML = hits.map(h => `<div class="ac-opt" onclick="pickApt('${which}','${h.icao}')"><b>${h.icao}</b> — ${h.name}</div>`).join('');
+        box.innerHTML = hits.map(h => `<div class="ac-opt" onclick="pickApt('\${which}','\({h.icao}')"><b>\){h.icao}</b> — \({h.name}</div>`).join('');
         box.style.display = hits.length ? 'block' : 'none';
     }
 
     function pickApt(which, icao) {
-        document.getElementById(`in-${which}`).value = icao;
-        document.getElementById(`drop-${which}`).style.display = 'none';
+        document.getElementById(`in-\){which}`).value = icao;
+        document.getElementById(`drop-\({which}`).style.display = 'none';
     }
 
     function parseWind(metar) {
@@ -574,9 +587,9 @@
         try {
             const r = await fetch(URL_METAR + icao);
             const t = await r.text();
-            return t.trim() || `${icao} AUTO 24011KT 9999 FEW035 14/08 Q1018`;
+            return t.trim() || `\){icao} AUTO 24011KT 9999 FEW035 14/08 Q1018`;
         } catch {
-            return `${icao} 24011KT 9999 SCT040 15/07 Q1016`;
+            return `\({icao} 24011KT 9999 SCT040 15/07 Q1016`;
         }
     }
 
@@ -596,28 +609,53 @@
         );
     }
 
-    // Import Official SimBrief OFP JSON by Username / Pilot ID
+    // Fixed SimBrief OFP Sync (Handles both Numeric Pilot ID & Username)
     async function importSimBrief() {
-        const user = document.getElementById('sb-user').value.trim();
-        if (!user) return alert("Enter your SimBrief username or Pilot ID first!");
+        const rawInput = document.getElementById('sb-user').value.trim();
+        const msgEl = document.getElementById('sb-msg');
+        const btn = document.getElementById('sb-sync-btn');
+        if (!rawInput) return alert("Enter your SimBrief username or numeric Pilot ID first!");
+
+        localStorage.setItem('simbrief_id', rawInput);
+        btn.innerText = 'Syncing...';
+        msgEl.style.display = 'block';
+        msgEl.style.color = 'var(--blue)';
+        msgEl.innerText = 'Connecting to SimBrief Dispatch API...';
+
         try {
-            const res = await fetch(URL_SIMBRIEF + encodeURIComponent(user));
+            const isNumeric = /^\d+$/.test(rawInput);
+            const param = isNumeric ? `userid=\){encodeURIComponent(rawInput)}` : `username=\({encodeURIComponent(rawInput)}`;
+            const res = await fetch(URL_SIMBRIEF_BASE + param);
             const data = await res.json();
-            if (!data.origin || !data.destination) throw new Error("No OFP found");
+
+            if (!res.ok || !data.origin || !data.destination) {
+                const errText = data?.fetch?.status || "No generated OFP found for this user.";
+                throw new Error(errText);
+            }
 
             const depCode = data.origin.icao_code;
             const arrCode = data.destination.icao_code;
-            const sbAc = data.aircraft.icaocode || 'A320neo';
-            const matchedAc = AIRCRAFT[sbAc] ? sbAc : 'A320neo';
+            const sbIcao = (data.aircraft?.icaocode || '').toUpperCase();
+            const matchedAc = SIMBRIEF_ICAO_MAP[sbIcao] || (AIRCRAFT[sbIcao] ? sbIcao : 'A320neo');
 
             document.getElementById('in-dep').value = depCode;
             document.getElementById('in-arr').value = arrCode;
             document.getElementById('in-ac').value = matchedAc;
-            closeModal();
 
             await buildPlan(depCode, arrCode, matchedAc, 'IFR');
 
-            // Override with exact SimBrief Navlog Fixes if available
+            // Apply Official SimBrief Cruise Altitude, Fuel, Pax & Navlog Waypoints
+            if (data.general?.initial_altitude) {
+                plan.cruiseAlt = parseInt(data.general.initial_altitude, 10) || plan.cruiseAlt;
+                document.getElementById('load-fl').innerText = `FL\){Math.round(plan.cruiseAlt / 100)}`;
+            }
+            if (data.weights?.pax_count) {
+                const paxSlider = document.getElementById('pax-slider');
+                const sbPax = parseInt(data.weights.pax_count, 10);
+                if (sbPax > parseInt(paxSlider.max, 10)) paxSlider.max = sbPax;
+                paxSlider.value = sbPax;
+                recalcWeights();
+            }
             if (data.navlog && Array.isArray(data.navlog.fix)) {
                 plan.waypoints = data.navlog.fix
                     .filter(f => f.ident && f.ident !== depCode && f.ident !== arrCode && !isNaN(parseFloat(f.pos_lat)))
@@ -625,14 +663,20 @@
                         id: f.ident,
                         lat: parseFloat(f.pos_lat),
                         lon: parseFloat(f.pos_long),
-                        alt: parseInt(f.altitude_feet) || plan.cruiseAlt
+                        alt: parseInt(f.altitude_feet, 10) || plan.cruiseAlt
                     }));
-                const routeStr = [depCode, data.general.route, arrCode].filter(Boolean).join(' ');
+                const routeStr = [depCode, data.general?.route, arrCode].filter(Boolean).join(' ');
                 document.getElementById('route-string').innerText = routeStr;
                 renderMapRoute();
             }
-        } catch {
-            alert("Could not fetch SimBrief OFP—double-check your SimBrief username and make sure you have a generated flight plan!");
+
+            msgEl.style.display = 'none';
+            btn.innerText = 'Sync OFP';
+            closeModal();
+        } catch (err) {
+            btn.innerText = 'Sync OFP';
+            msgEl.style.color = '#ef4444';
+            msgEl.innerText = `⚠️ \({err.message} (Make sure you clicked "Generate Flight" in SimBrief first)`;
         }
     }
 
@@ -656,42 +700,37 @@
         const waypoints = [];
         if (rules === 'IFR' && dist > 30) {
             const sid = projectPt(dep.lat, dep.lon, depRwy.hdg, 12);
-            waypoints.push({ id: `SID_${depRwy.id}`, lat: sid.lat, lon: sid.lon, alt: 6000 });
+            waypoints.push({ id: `SID_\){depRwy.id}`, lat: sid.lat, lon: sid.lon, alt: 6000 });
             waypoints.push({ id: 'TOC', lat: +((dep.lat*0.7 + arr.lat*0.3)).toFixed(4), lon: +((dep.lon*0.7 + arr.lon*0.3)).toFixed(4), alt: cruiseAlt });
             waypoints.push({ id: 'TOD', lat: +((dep.lat*0.3 + arr.lat*0.7)).toFixed(4), lon: +((dep.lon*0.3 + arr.lon*0.7)).toFixed(4), alt: cruiseAlt });
             const star = projectPt(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 15);
-            waypoints.push({ id: `STAR_${arrRwy.id}`, lat: star.lat, lon: star.lon, alt: 5000 });
+            waypoints.push({ id: `STAR_\({arrRwy.id}`, lat: star.lat, lon: star.lon, alt: 5000 });
         }
 
         plan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, acCode, ac, rules, cruiseAlt, dist, eteHours, depMetar, arrMetar, depWind, arrWind, depRwy, arrRwy, waypoints };
 
-        document.getElementById('sum-route').innerText = `${depCode} ➔ ${arrCode}`;
-        document.getElementById('sum-rules').innerText = rules;
-        document.getElementById('sum-ac').innerText = acCode;
-        document.getElementById('sum-ete').innerText = `${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`;
-        document.getElementById('sum-dist').innerText = `${dist} NM`;
+        document.getElementById('sum-route').innerText = `\){depCode} ➔ \({arrCode}`; document.getElementById('sum-rules').innerText = rules; document.getElementById('sum-ac').innerText = acCode; document.getElementById('sum-ete').innerText = `\){Math.floor(mins/60)}:\({String(mins\%60).padStart(2,'0')}`; document.getElementById('sum-dist').innerText = `\){dist} NM`;
 
-        document.getElementById('wx-dep-id').innerText = `🛫 ${depCode}`;
-        document.getElementById('wx-arr-id').innerText = `🛬 ${arrCode}`;
+        document.getElementById('wx-dep-id').innerText = `🛫 \({depCode}`; document.getElementById('wx-arr-id').innerText = `🛬 \){arrCode}`;
         document.getElementById('wx-dep-raw').innerText = depMetar;
         document.getElementById('wx-arr-raw').innerText = arrMetar;
         document.getElementById('chart-links').innerHTML = `
-            <a class="chart-link" target="_blank" href="${URL_CHARTFOX}${depCode}">📑 ${depCode} SID Charts</a>
-            <a class="chart-link" target="_blank" href="${URL_CHARTFOX}${arrCode}">📑 ${arrCode} STAR Charts</a>
-            <a class="chart-link" target="_blank" href="${URL_SKYVECTOR}${depCode}">🗺️ ${depCode} Plates</a>
-            <a class="chart-link" target="_blank" href="${URL_SKYVECTOR}${arrCode}">🗺️ ${arrCode} Plates</a>
+            <a class="chart-link" target="_blank" href="\${URL_CHARTFOX}\({depCode}">📑 \){depCode} SID Charts</a>
+            <a class="chart-link" target="_blank" href="\${URL_CHARTFOX}\({arrCode}">📑 \){arrCode} STAR Charts</a>
+            <a class="chart-link" target="_blank" href="\${URL_SKYVECTOR}\({depCode}">🗺️ \){depCode} Plates</a>
+            <a class="chart-link" target="_blank" href="\${URL_SKYVECTOR}\({arrCode}">🗺️ \){arrCode} Plates</a>
         `;
 
         const routeStr = [depCode, ...waypoints.map(w => w.id), arrCode].join(' ');
         document.getElementById('route-string').innerText = routeStr;
-        document.getElementById('vatsim-btn').href = `${URL_VATSIM}${depCode}&arrival=${arrCode}&route=${encodeURIComponent(routeStr)}`;
+        document.getElementById('vatsim-btn').href = `\({URL_VATSIM}\){depCode}&arrival=\({arrCode}&route=\){encodeURIComponent(routeStr)}`;
 
         document.getElementById('tab-dep').innerText = depCode;
         document.getElementById('tab-arr').innerText = arrCode;
         const paxSlider = document.getElementById('pax-slider');
         paxSlider.max = ac.maxPax;
         paxSlider.value = Math.round(ac.maxPax * 0.82);
-        document.getElementById('load-fl').innerText = rules === 'VFR' ? `${cruiseAlt} FT` : `FL${cruiseAlt/100}`;
+        document.getElementById('load-fl').innerText = rules === 'VFR' ? `\({cruiseAlt} FT` : `FL\){cruiseAlt/100}`;
 
         switchRwyTab('DEP');
         recalcWeights();
@@ -705,42 +744,23 @@
         const apt = tab === 'DEP' ? plan.dep : plan.arr;
         const activeRwy = tab === 'DEP' ? plan.depRwy : plan.arrRwy;
         const sel = document.getElementById('rwy-select');
-        sel.innerHTML = apt.rwys.map(r => `<option value="${r.id}" ${r.id === activeRwy.id ? 'selected' : ''}>RWY ${r.id}</option>`).join('');
-        drawRunwayDiagram();
-    }
-
-    function manualRwyChange() {
-        const id = document.getElementById('rwy-select').value;
-        if (rwyTab === 'DEP') plan.depRwy = plan.dep.rwys.find(r => r.id === id);
-        else plan.arrRwy = plan.arr.rwys.find(r => r.id === id);
-        drawRunwayDiagram();
-    }
-
-    function drawRunwayDiagram() {
-        const rwy = rwyTab === 'DEP' ? plan.depRwy : plan.arrRwy;
-        const wind = rwyTab === 'DEP' ? plan.depWind : plan.arrWind;
-        const angleRad = ((wind.dir - rwy.hdg) * Math.PI) / 180;
-        const headwind = Math.round(wind.spd * Math.cos(angleRad));
-        const crosswind = Math.abs(Math.round(wind.spd * Math.sin(angleRad)));
-
-        document.getElementById('wind-readout').innerText = `Wind ${String(wind.dir).padStart(3,'0')}° ${wind.spd} kt`;
-        document.getElementById('wind-comp').innerText = `${headwind >= 0 ? 'Headwind' : 'Tailwind'} ${Math.abs(headwind)} • Crosswind ${crosswind} kt`;
+        sel.innerHTML = apt.rwys.map(r => `<option value="\({r.id}" \){r.id === activeRwy.id ? 'selected' : ''}>RWY \({r.id}</option>`).join(''); drawRunwayDiagram(); }  function manualRwyChange() { const id = document.getElementById('rwy-select').value; if (rwyTab === 'DEP') plan.depRwy = plan.dep.rwys.find(r => r.id === id); else plan.arrRwy = plan.arr.rwys.find(r => r.id === id); drawRunwayDiagram(); }  function drawRunwayDiagram() { const rwy = rwyTab === 'DEP' ? plan.depRwy : plan.arrRwy; const wind = rwyTab === 'DEP' ? plan.depWind : plan.arrWind; const angleRad = ((wind.dir - rwy.hdg) * Math.PI) / 180; const headwind = Math.round(wind.spd * Math.cos(angleRad)); const crosswind = Math.abs(Math.round(wind.spd * Math.sin(angleRad)));  document.getElementById('wind-readout').innerText = `Wind \){String(wind.dir).padStart(3,'0')}° \({wind.spd} kt`; document.getElementById('wind-comp').innerText = `\){headwind >= 0 ? 'Headwind' : 'Tailwind'} \({Math.abs(headwind)} • Crosswind \){crosswind} kt`;
 
         const opp = String(((Math.round(rwy.hdg / 10) + 18 - 1) % 36) + 1).padStart(2, '0');
         document.getElementById('rwy-svg-box').innerHTML = `
             <svg width="230" height="130" viewBox="0 0 240 140">
-                <g transform="rotate(${wind.dir}, 120, 70)" opacity="0.35">
+                <g transform="rotate(\${wind.dir}, 120, 70)" opacity="0.35">
                     <line x1="60" y1="20" x2="60" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
                     <line x1="120" y1="15" x2="120" y2="125" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
                     <line x1="180" y1="20" x2="180" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
                     <polygon points="120,128 115,118 125,118" fill="#0284c7"/>
                 </g>
-                <g transform="rotate(${rwy.hdg}, 120, 70)">
+                <g transform="rotate(\${rwy.hdg}, 120, 70)">
                     <rect x="108" y="18" width="24" height="104" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
                     <line x1="120" y1="36" x2="120" y2="104" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 6"/>
                     <rect x="110" y="96" width="20" height="14" rx="2" fill="#10b981"/>
-                    <text x="120" y="106" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="monospace">${rwy.id}</text>
-                    <text x="120" y="30" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace">${opp}</text>
+                    <text x="120" y="106" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="monospace">\${rwy.id}</text>
+                    <text x="120" y="30" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="monospace">\${opp}</text>
                 </g>
             </svg>`;
     }
@@ -769,12 +789,12 @@
         const tow = Math.round((plan.ac.oewKg + payloadKg + totalFuelKg) * mult);
         const ldw = Math.round((plan.ac.oewKg + payloadKg + resFuelKg) * mult);
 
-        document.getElementById('load-fuel').innerText = `${Math.round(totalFuelKg * mult).toLocaleString()} ${suffix}`;
-        document.getElementById('load-trip').innerText = `${Math.round(tripFuelKg * mult).toLocaleString()} / ${Math.round(resFuelKg * mult).toLocaleString()}`;
-        document.getElementById('w-oew').innerText = `${oew.toLocaleString()} ${suffix}`;
-        document.getElementById('w-zfw').innerText = `${zfw.toLocaleString()} ${suffix}`;
-        document.getElementById('w-tow').innerText = `${tow.toLocaleString()} ${suffix}`;
-        document.getElementById('w-ldw').innerText = `${ldw.toLocaleString()} ${suffix}`;
+        document.getElementById('load-fuel').innerText = `\({Math.round(totalFuelKg * mult).toLocaleString()}\){suffix}`;
+        document.getElementById('load-trip').innerText = `\({Math.round(tripFuelKg * mult).toLocaleString()} /\){Math.round(resFuelKg * mult).toLocaleString()}`;
+        document.getElementById('w-oew').innerText = `\({oew.toLocaleString()}\){suffix}`;
+        document.getElementById('w-zfw').innerText = `\({zfw.toLocaleString()}\){suffix}`;
+        document.getElementById('w-tow').innerText = `\({tow.toLocaleString()}\){suffix}`;
+        document.getElementById('w-ldw').innerText = `\({ldw.toLocaleString()}\){suffix}`;
     }
 
     function renderMapRoute() {
@@ -786,75 +806,14 @@
         L.polyline(pts, { color: '#0284c7', weight: 3, dashArray: '7, 6' }).addTo(routeLayer);
 
         L.marker([dep.lat, dep.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge">${dep.icao} (${depRwy.id})</div>`, iconAnchor: [-8, 12] })
+            icon: L.divIcon({ className: '', html: `<div class="map-badge">\({dep.icao} (\){depRwy.id})</div>`, iconAnchor: [-8, 12] })
         }).addTo(routeLayer);
 
         L.marker([arr.lat, arr.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">${arr.icao} (${arrRwy.id})</div>`, iconAnchor: [78, 12] })
+            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">\({arr.icao} (\){arrRwy.id})</div>`, iconAnchor: [78, 12] })
         }).addTo(routeLayer);
 
         waypoints.forEach(w => {
             L.marker([w.lat, w.lon], {
                 icon: L.divIcon({ className: '', html: `<div class="wpt-dot"></div>`, iconAnchor: [4, 4] })
-            }).addTo(routeLayer).bindTooltip(`${w.id} (${w.alt} ft)`, { direction: 'top', offset: [0, -4] });
-        });
-
-        map.fitBounds(pts, { paddingTopLeft: [120, 120], paddingBottomRight: [120, 120] });
-    }
-
-    function toMSFSCoords(lat, lon, alt = 0) {
-        const latDir = lat >= 0 ? 'N' : 'S', lonDir = lon >= 0 ? 'E' : 'W';
-        const aLat = Math.abs(lat), aLon = Math.abs(lon);
-        return `${latDir}${Math.floor(aLat)}° ${((aLat%1)*60).toFixed(2)}',${lonDir}${Math.floor(aLon)}° ${((aLon%1)*60).toFixed(2)}',+${String(alt.toFixed(2)).padStart(9, '0')}`;
-    }
-
-    function exportPLN() {
-        if (!plan) return;
-        const { dep, arr, rules, cruiseAlt, waypoints } = plan;
-        const wptXml = waypoints.map(w => `
-        <ATCWaypoint id="${w.id}">
-            <ATCWaypointType>User</ATCWaypointType>
-            <WorldPosition>${toMSFSCoords(w.lat, w.lon, w.alt)}</WorldPosition>
-        </ATCWaypoint>`).join('');
-
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<SimBase.Document Type="AceXML" version="1,0">
-    <Descr>AceXML Document</Descr>
-    <FlightPlan.FlightPlan>
-        <Title>${dep.icao} to ${arr.icao}</Title>
-        <FPType>${rules}</FPType>
-        <RouteType>${rules === 'IFR' ? 'HighAlt' : 'Direct'}</RouteType>
-        <CruisingAlt>${cruiseAlt}.000</CruisingAlt>
-        <DepartureID>${dep.icao}</DepartureID>
-        <DepartureLLA>${toMSFSCoords(dep.lat, dep.lon, dep.elev)}</DepartureLLA>
-        <DestinationID>${arr.icao}</DestinationID>
-        <DestinationLLA>${toMSFSCoords(arr.lat, arr.lon, arr.elev)}</DestinationLLA>
-        <Descr>${dep.name} to ${arr.name}</Descr>
-        <DepartureName>${dep.name}</DepartureName>
-        <DestinationName>${arr.name}</DestinationName>
-        <AppVersion><AppVersionMajor>12</AppVersionMajor><AppVersionBuild>282174</AppVersionBuild></AppVersion>
-        <ATCWaypoint id="${dep.icao}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${toMSFSCoords(dep.lat, dep.lon, dep.elev)}</WorldPosition><ICAO><ICAOIdent>${dep.icao}</ICAOIdent></ICAO></ATCWaypoint>${wptXml}
-        <ATCWaypoint id="${arr.icao}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${toMSFSCoords(arr.lat, arr.lon, arr.elev)}</WorldPosition><ICAO><ICAOIdent>${arr.icao}</ICAOIdent></ICAO></ATCWaypoint>
-    </FlightPlan.FlightPlan>
-</SimBase.Document>`;
-
-        const blob = new Blob([xml], { type: 'application/xml' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${dep.icao}_${arr.icao}_MSFS2024.pln`;
-        a.click();
-    }
-
-    window.onload = async () => {
-        populateAircraftMenus();
-        loadCSS(LEAFLET_CSS);
-        await Promise.all([loadScript(LEAFLET_JS), loadScript(PAPA_JS)]);
-        map = L.map('map', { zoomControl: false }).setView([53.4, -4.0], 7);
-        baseLayer = L.tileLayer(TILE_OSM, { attribution: '© OpenStreetMap contributors' }).addTo(map);
-        routeLayer = L.layerGroup().addTo(map);
-        await loadGlobalDB();
-        buildPlan('EGCC', 'EIDW', 'A320neo', 'IFR');
-    };
-</script>
-</body>
-</html>
+            }).addTo(routeLayer).bindTooltip(`\${w.id} (\({w.alt} ft)`, { direction: 'top', offset: [0, -4] }); });  map.fitBounds(pts, { paddingTopLeft: [120, 120], paddingBottomRight: [120, 120] }); }  function toMSFSCoords(lat, lon, alt = 0) { const latDir = lat >= 0 ? 'N' : 'S', lonDir = lon >= 0 ? 'E' : 'W'; const aLat = Math.abs(lat), aLon = Math.abs(lon); return `\){latDir}\({Math.floor(aLat)}°\){((aLat%1)*60).toFixed(2

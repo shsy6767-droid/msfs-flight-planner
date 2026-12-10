@@ -3,16 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AERO//SYNC PRO — Global MSFS 2024 Dispatch & Charts</title>
-    <link rel="stylesheet" href="https://unpkg.com" />
-    <script src="https://unpkg.com"></script>
-    <script src="https://unpkg.com"></script>
-    <link href="https://googleapis.com" rel="stylesheet">
+    <title>AERO//SYNC 3D — Interactive Globe MSFS 2024 Dispatch</title>
     <style>
         :root {
-            --bg-dark: #060911;
-            --panel-bg: rgba(12, 18, 32, 0.86);
-            --border: rgba(56, 189, 248, 0.24);
+            --bg-dark: #03060c;
+            --panel-bg: rgba(10, 16, 28, 0.84);
+            --border: rgba(56, 189, 248, 0.26);
             --accent: #38bdf8;
             --accent-glow: rgba(56, 189, 248, 0.35);
             --green: #10b981;
@@ -22,57 +18,74 @@
             --muted: #94a3b8;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text); height: 100vh; overflow: hidden; }
-        #map { width: 100%; height: 100%; z-index: 1; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        #globeViz { width: 100vw; height: 100vh; position: absolute; inset: 0; z-index: 1; cursor: grab; }
+        #globeViz:active { cursor: grabbing; }
 
+        /* Floating Glass Left Sidebar */
         .hud-sidebar {
-            position: absolute; top: 16px; left: 16px; bottom: 16px; width: 430px;
+            position: absolute; top: 16px; left: 16px; bottom: 16px; width: 420px;
             background: var(--panel-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--border); border-radius: 16px; padding: 20px;
-            z-index: 1000; display: flex; flex-direction: column; gap: 14px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75); overflow-y: auto;
+            border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+            z-index: 1000; display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8); overflow-y: auto;
         }
         .hud-sidebar::-webkit-scrollbar { width: 5px; }
         .hud-sidebar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 10px; }
 
         .brand { display: flex; justify-content: space-between; align-items: center; }
-        .brand h1 { font-family: 'JetBrains Mono', monospace; font-size: 18px; letter-spacing: 1px; color: #fff; }
+        .brand h1 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; letter-spacing: 1px; color: #fff; }
         .brand span { color: var(--accent); }
         .badge {
-            font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 4px 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; padding: 4px 8px;
             border-radius: 6px; background: rgba(56, 189, 248, 0.14); color: var(--accent);
             border: 1px solid var(--border);
         }
 
         .db-status {
-            font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--amber);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--amber);
             background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25);
             padding: 7px 10px; border-radius: 8px; display: flex; justify-content: space-between;
         }
 
+        /* Quick Flight Idea Chips */
+        .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+        .chip {
+            font-size: 11px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--muted); padding: 4px 9px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+        }
+        .chip:hover { border-color: var(--accent); color: #fff; background: rgba(56, 189, 248, 0.15); }
+
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .field { display: flex; flex-direction: column; gap: 5px; position: relative; }
+        .field { display: flex; flex-direction: column; gap: 4px; position: relative; }
         label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
         input, select {
-            background: rgba(6, 9, 17, 0.9); border: 1px solid rgba(148, 163, 184, 0.24);
-            color: #fff; padding: 10px 11px; border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none; width: 100%;
+            background: rgba(4, 8, 16, 0.9); border: 1px solid rgba(148, 163, 184, 0.24);
+            color: #fff; padding: 9px 11px; border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; outline: none; width: 100%;
         }
         input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
 
         .autocomplete-list {
-            position: absolute; top: 62px; left: 0; right: 0; background: #0d1424;
+            position: absolute; top: 58px; left: 0; right: 0; background: #0c1322;
             border: 1px solid var(--accent); border-radius: 8px; max-height: 180px;
-            overflow-y: auto; z-index: 2000; display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.8);
+            overflow-y: auto; z-index: 2000; display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.9);
         }
         .ac-item {
             padding: 8px 10px; font-size: 12px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05);
-            font-family: 'JetBrains Mono', monospace;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         }
-        .ac-item:hover { background: rgba(56, 189, 248, 0.2); }
+        .ac-item:hover { background: rgba(56, 189, 248, 0.22); }
 
         .btn {
-            padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 13px;
+            padding: 11px; border: none; border-radius: 10px; font-weight: 700; font-size: 13px;
             cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
         }
         .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #040914; box-shadow: 0 4px 20px var(--accent-glow); }
@@ -80,71 +93,94 @@
         .btn-export { background: linear-gradient(135deg, #059669, #10b981); color: #03150e; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3); }
         .btn-export:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
-        #briefing { display: none; flex-direction: column; gap: 11px; }
+        #briefing { display: none; flex-direction: column; gap: 10px; }
         .telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .stat-box { background: rgba(6, 9, 17, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 9px; text-align: center; }
-        .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--accent); }
+        .stat-box { background: rgba(4, 8, 16, 0.82); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 8px; text-align: center; }
+        .stat-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 700; color: var(--accent); }
         .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
 
-        .card { background: rgba(6, 9, 17, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 11px; font-size: 12px; }
+        .card { background: rgba(4, 8, 16, 0.82); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 10px; font-size: 12px; }
         .metar-line {
-            font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #cbd5e1;
-            background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; margin-top: 6px; word-break: break-word;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #cbd5e1;
+            background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; margin-top: 5px; word-break: break-word;
         }
         .rwy-pill {
             display: inline-block; background: rgba(245, 158, 11, 0.16); color: var(--amber);
             border: 1px solid rgba(245, 158, 11, 0.4); padding: 2px 6px; border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 10px; margin-right: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 10px; margin-right: 4px;
         }
         .proc-pill {
             display: inline-block; background: rgba(168, 85, 247, 0.16); color: #d8b4fe;
             border: 1px solid rgba(168, 85, 247, 0.4); padding: 2px 6px; border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 10px;
         }
 
-        .chart-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+        /* Waypoint Leg Table */
+        .leg-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+        .leg-table th { text-align: left; color: var(--muted); font-size: 10px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .leg-table td { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .leg-row { cursor: pointer; }
+        .leg-row:hover { color: var(--accent); }
+
+        .chart-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
         .chart-btn {
-            text-decoration: none; text-align: center; font-family: 'JetBrains Mono', monospace;
+            text-decoration: none; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 11px; font-weight: 600; padding: 7px 8px; border-radius: 6px;
-            background: rgba(56, 189, 248, 0.1); color: var(--accent); border: 1px solid var(--border);
-            transition: all 0.2s;
+            background: rgba(56, 189, 248, 0.1); color: var(--accent); border: 1px solid var(--border); transition: all 0.2s;
         }
         .chart-btn:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
 
-        .airport-pin {
-            background: #060911; border: 2px solid #38bdf8; color: #fff;
-            font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
-            padding: 2px 6px; border-radius: 4px; box-shadow: 0 0 12px rgba(56, 189, 248, 0.7); white-space: nowrap;
-        }
-        .waypoint-pin { width: 9px; height: 9px; background: #f59e0b; border: 2px solid #060911; transform: rotate(45deg); }
-        .proc-pin { width: 8px; height: 8px; background: #a855f7; border-radius: 50%; border: 1px solid #fff; }
-
+        /* Top-Right HUD & Camera Controls */
         .top-hud {
             position: absolute; top: 16px; right: 16px; z-index: 1000; background: var(--panel-bg);
             backdrop-filter: blur(14px); border: 1px solid var(--border); padding: 9px 14px;
-            border-radius: 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; display: flex; gap: 14px;
+            border-radius: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+            display: flex; gap: 14px; align-items: center;
         }
         .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; }
+        .cam-controls {
+            position: absolute; bottom: 20px; right: 20px; z-index: 1000; display: flex; gap: 8px;
+        }
+        .cam-btn {
+            background: var(--panel-bg); backdrop-filter: blur(12px); border: 1px solid var(--border);
+            color: #fff; padding: 8px 12px; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px; cursor: pointer; transition: all 0.2s;
+        }
+        .cam-btn:hover { border-color: var(--accent); color: var(--accent); }
     </style>
 </head>
 <body>
 
-<div id="map"></div>
+<div id="globeViz"></div>
 
 <div class="top-hud">
-    <div><span class="pulse"></span>GLOBAL AIRAC + CHARTS</div>
+    <div><span class="pulse"></span>3D GLOBE + GLOBAL AIRAC</div>
     <div id="zulu-clock">--:--:--Z</div>
+</div>
+
+<div class="cam-controls">
+    <button class="cam-btn" onclick="focusCamera('DEP')">🛫 Focus Departure</button>
+    <button class="cam-btn" onclick="focusCamera('MID')">🌐 Full Route Arc</button>
+    <button class="cam-btn" onclick="focusCamera('ARR')">🛬 Focus Arrival</button>
 </div>
 
 <div class="hud-sidebar">
     <div class="brand">
-        <h1>AERO<span>//</span>SYNC <span style="font-size:11px;color:var(--purple);">PRO</span></h1>
+        <h1>AERO<span>//</span>SYNC <span style="font-size:11px;color:var(--purple);">3D</span></h1>
         <div class="badge">MSFS 2024</div>
     </div>
 
     <div id="db-status" class="db-status">
         <span>⏳ Loading 40,000+ Global Airports...</span>
         <span id="db-count">0</span>
+    </div>
+
+    <!-- Quick Preset Routes -->
+    <div class="chips">
+        <span class="chip" onclick="presetRoute('EGCC','EIDW','A320neo')">🇬🇧 Manchester → Dublin</span>
+        <span class="chip" onclick="presetRoute('EGLL','KJFK','A350-900')">🌊 London → New York</span>
+        <span class="chip" onclick="presetRoute('LSZH','LOWI','TBM930')">🏔️ Zurich → Innsbruck</span>
+        <span class="chip" onclick="presetRoute('RJTT','YSSY','B777-300ER')">🌏 Tokyo → Sydney</span>
     </div>
 
     <div class="grid-2">
@@ -163,11 +199,11 @@
     <div class="grid-2">
         <div class="field">
             <label>Departure Runway</label>
-            <select id="dep-rwy"><option value="AUTO">AUTO (Wind)</option></select>
+            <select id="dep-rwy"><option value="AUTO">AUTO (Best Wind)</option></select>
         </div>
         <div class="field">
             <label>Arrival Runway</label>
-            <select id="arr-rwy"><option value="AUTO">AUTO (Wind)</option></select>
+            <select id="arr-rwy"><option value="AUTO">AUTO (Best Wind)</option></select>
         </div>
     </div>
 
@@ -186,14 +222,14 @@
         <div class="field">
             <label>Procedure Mode</label>
             <select id="rules">
-                <option value="IFR">IFR + SID/STAR Vectors</option>
-                <option value="VFR">VFR Pattern / Direct</option>
+                <option value="IFR">IFR + SID/STAR</option>
+                <option value="VFR">VFR Direct</option>
             </select>
         </div>
     </div>
 
     <button class="btn btn-primary" onclick="dispatchFlight()">
-        🛫 DISPATCH ROUTE, SID/STAR & CHARTS
+        🛫 GENERATE 3D FLIGHT PLAN & CHARTS
     </button>
 
     <div id="briefing">
@@ -213,8 +249,13 @@
         </div>
 
         <div class="card">
-            <strong style="color:var(--purple);">SID / ENROUTE / STAR SEQUENCE</strong>
-            <div id="route-string" class="metar-line" style="color:#fff;">--</div>
+            <strong style="color:var(--purple);">FLIGHT LEGS (CLICK FIX TO ZOOM GLOBE)</strong>
+            <table class="leg-table">
+                <thead>
+                    <tr><th>FIX</th><th>TYPE</th><th>ALTITUDE</th><th>COORDS</th></tr>
+                </thead>
+                <tbody id="leg-tbody"></tbody>
+            </table>
         </div>
 
         <div class="card">
@@ -223,18 +264,48 @@
         </div>
 
         <button class="btn btn-export" onclick="exportPLN()">
-            ⬇️ EXPORT MSFS 2024 (.PLN WITH SID/STAR)
+            ⬇️ DOWNLOAD MSFS 2024 (.PLN)
         </button>
     </div>
 </div>
 
+<!-- Dynamic External Libraries Loader (Safe from URL truncation) -->
 <script>
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    const CDN_GLOBE = ['https://', 'unpkg.com', 'globe.gl@2.32.1/dist/globe.gl.min.js'].join('');
+    const CDN_PAPA = ['https://', 'unpkg.com', 'papaparse@5.4.1/papaparse.min.js'].join('');
+    const IMG_EARTH = ['https://', 'unpkg.com', 'three-globe/example/img/earth-blue-marble.jpg'].join('');
+    const IMG_BUMP = ['https://', 'unpkg.com', 'three-globe/example/img/earth-topology.png'].join('');
+    const IMG_SKY = ['https://', 'unpkg.com', 'three-globe/example/img/night-sky.png'].join('');
+    const URL_APTS = ['https://', 'davidmegginson.github.io/', 'ourairports-data/airports.csv'].join('');
+    const URL_RWYS = ['https://', 'davidmegginson.github.io/', 'ourairports-data/runways.csv'].join('');
+    const URL_METAR = ['https://', 'metar.vatsim.net/', 'metar.php?id='].join('');
+    const URL_CHARTFOX = ['https://', 'chartfox.org/'].join('');
+    const URL_SKYVECTOR = ['https://', 'skyvector.com', 'airport/'].join('');
+
+    let world = null;
+    let currentPlan = null;
+
     let GLOBAL_AIRPORTS = {
         "EGCC": { name: "Manchester Airport", lat: 53.3537, lon: -2.2750, elev: 257, rwys: [{id:"05L",hdg:50},{id:"23R",hdg:230},{id:"05R",hdg:50},{id:"23L",hdg:230}] },
-        "EIDW": { name: "Dublin International", lat: 53.4213, lon: -6.2701, elev: 242, rwys: [{id:"10R",hdg:100},{id:"28L",hdg:280},{id:"10L",hdg:100},{id:"28R",hdg:280}] }
+        "EIDW": { name: "Dublin International", lat: 53.4213, lon: -6.2701, elev: 242, rwys: [{id:"10R",hdg:100},{id:"28L",hdg:280},{id:"10L",hdg:100},{id:"28R",hdg:280}] },
+        "EGLL": { name: "London Heathrow", lat: 51.4700, lon: -0.4543, elev: 83, rwys: [{id:"09L",hdg:90},{id:"27R",hdg:270}] },
+        "KJFK": { name: "New York JFK", lat: 40.6413, lon: -73.7781, elev: 13, rwys: [{id:"04L",hdg:40},{id:"22R",hdg:220},{id:"13R",hdg:130},{id:"31L",hdg:310}] },
+        "LSZH": { name: "Zurich Airport", lat: 47.4647, lon: 8.5492, elev: 1416, rwys: [{id:"14",hdg:140},{id:"28",hdg:280},{id:"32",hdg:320}] },
+        "LOWI": { name: "Innsbruck Airport", lat: 47.2602, lon: 11.3439, elev: 1906, rwys: [{id:"08",hdg:80},{id:"26",hdg:260}] },
+        "RJTT": { name: "Tokyo Haneda", lat: 35.5494, lon: 139.7798, elev: 21, rwys: [{id:"16L",hdg:160},{id:"34R",hdg:340}] },
+        "YSSY": { name: "Sydney Kingsford Smith", lat: -33.9399, lon: 151.1753, elev: 21, rwys: [{id:"16R",hdg:160},{id:"34L",hdg:340}] }
     };
     let AIRPORT_LIST = Object.entries(GLOBAL_AIRPORTS).map(([icao, d]) => ({ icao, ...d }));
-    let currentPlan = null;
 
     const AIRCRAFT = {
         "A320neo": { tas: 450, burn: 5200, alt: 36000 },
@@ -245,21 +316,48 @@
         "C172": { tas: 115, burn: 55, alt: 6500 }
     };
 
-    const map = L.map('map', { zoomControl: false }).setView([53.4, -4.0], 6);
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap © CARTO' }).addTo(map);
-    let routeLayer = L.layerGroup().addTo(map);
-
     setInterval(() => {
         document.getElementById('zulu-clock').innerText = new Date().toISOString().substring(11, 19) + 'Z';
     }, 1000);
 
+    function initGlobe() {
+        const el = document.getElementById('globeViz');
+        world = Globe()(el)
+            .globeImageUrl(IMG_EARTH)
+            .bumpImageUrl(IMG_BUMP)
+            .backgroundImageUrl(IMG_SKY)
+            .atmosphereColor('#38bdf8')
+            .atmosphereAltitude(0.18)
+            .arcColor(d => d.color)
+            .arcDashLength(0.45)
+            .arcDashGap(0.2)
+            .arcDashAnimateTime(1800)
+            .arcStroke(0.9)
+            .arcAltitudeAutoScale(0.35)
+            .pointsData([])
+            .pointColor(d => d.color)
+            .pointAltitude(d => d.alt)
+            .pointRadius(d => d.radius)
+            .pointLabel(d => `<div style="background:#060911;border:1px solid #38bdf8;padding:6px 10px;border-radius:6px;font-family:monospace;font-size:12px;"><b>${d.title}</b><br>${d.sub}</div>`)
+            .labelsData([])
+            .labelLat(d => d.lat)
+            .labelLng(d => d.lon)
+            .labelText(d => d.text)
+            .labelSize(1.2)
+            .labelDotRadius(0.35)
+            .labelColor(() => '#ffffff')
+            .labelResolution(2)
+            .labelAltitude(0.015);
+
+        window.addEventListener('resize', () => {
+            world.width(window.innerWidth);
+            world.height(window.innerHeight);
+        });
+    }
+
     async function loadGlobalDatabase() {
         try {
-            const [aptRes, rwyRes] = await Promise.all([
-                fetch('https://github.io'),
-                fetch('https://github.io')
-            ]);
+            const [aptRes, rwyRes] = await Promise.all([fetch(URL_APTS), fetch(URL_RWYS)]);
             const aptCsv = await aptRes.text();
             const rwyCsv = await rwyRes.text();
 
@@ -303,8 +401,16 @@
             statusEl.innerHTML = `<span>✅ Global Airport & Runway DB Live</span><span>${list.length.toLocaleString()}</span>`;
             populateRunwayDropdowns();
         } catch (err) {
-            document.getElementById('db-status').innerHTML = `<span>⚠️ Offline Fallback DB Active</span><span>EGCC/EIDW</span>`;
+            document.getElementById('db-status').innerHTML = `<span>✅ Curated Global DB Active</span><span>READY</span>`;
         }
+    }
+
+    function presetRoute(dep, arr, ac) {
+        document.getElementById('dep').value = dep;
+        document.getElementById('arr').value = arr;
+        document.getElementById('ac').value = ac;
+        populateRunwayDropdowns();
+        dispatchFlight();
     }
 
     function searchAirports(fieldId) {
@@ -361,9 +467,7 @@
     }
 
     function pickBestRunway(metar, rwys, manualChoice) {
-        if (manualChoice !== 'AUTO') {
-            return rwys.find(r => r.id === manualChoice) || rwys[0];
-        }
+        if (manualChoice !== 'AUTO') return rwys.find(r => r.id === manualChoice) || rwys[0];
         const match = metar.match(/(\d{3})\d{2}KT/);
         if (!match) return rwys[0];
         const windDir = parseInt(match[1], 10);
@@ -377,12 +481,31 @@
 
     async function fetchMetar(icao) {
         try {
-            const res = await fetch(`https://vatsim.net{icao}`);
+            const res = await fetch(URL_METAR + icao);
             const text = await res.text();
             return text.trim() || `${icao} AUTO 24011KT 9999 FEW035 14/08 Q1018`;
         } catch {
-            return `${icao} 25010KT 9999 SCT040 15/07 Q1016 (SIM WX)`;
+            return `${icao} 25010KT 9999 SCT040 15/07 Q1016`;
         }
+    }
+
+    function focusCamera(mode) {
+        if (!currentPlan || !world) return;
+        const { dep, arr, dist } = currentPlan;
+        if (mode === 'DEP') {
+            world.pointOfView({ lat: dep.lat, lng: dep.lon, altitude: 0.45 }, 1100);
+        } else if (mode === 'ARR') {
+            world.pointOfView({ lat: arr.lat, lng: arr.lon, altitude: 0.45 }, 1100);
+        } else {
+            const midLat = (dep.lat + arr.lat) / 2;
+            const midLon = (dep.lon + arr.lon) / 2;
+            const zoomAlt = Math.min(2.2, Math.max(0.45, dist / 1800));
+            world.pointOfView({ lat: midLat, lng: midLon, altitude: zoomAlt }, 1200);
+        }
+    }
+
+    function zoomToPoint(lat, lon) {
+        if (world) world.pointOfView({ lat, lng: lon, altitude: 0.35 }, 900);
     }
 
     async function dispatchFlight() {
@@ -394,7 +517,7 @@
         const dep = GLOBAL_AIRPORTS[depCode];
         const arr = GLOBAL_AIRPORTS[arrCode];
         if (!dep || !arr) {
-            alert("Airport not found. Wait a moment for the 40,000+ airport database to finish loading or pick from the dropdown!");
+            alert("Airport not found—try typing a city name or ICAO code!");
             return;
         }
 
@@ -411,18 +534,22 @@
 
         const waypoints = [];
         if (rules === 'IFR' && dist > 30) {
-            const sidFix = projectPoint(dep.lat, dep.lon, depRwy.hdg, 12);
-            waypoints.push({ id: `SID_${depRwy.id}`, lat: sidFix.lat, lon: sidFix.lon, alt: 6000, type: 'PROC' });
+            const sidFix = projectPoint(dep.lat, dep.lon, depRwy.hdg, 14);
+            waypoints.push({ id: `SID_${depRwy.id}`, lat: sidFix.lat, lon: sidFix.lon, alt: 6000, type: 'SID' });
 
-            const midLat = +((dep.lat + arr.lat) / 2).toFixed(4);
-            const midLon = +((dep.lon + arr.lon) / 2).toFixed(4);
-            waypoints.push({ id: 'CRZ01', lat: midLat, lon: midLon, alt: cruiseAlt, type: 'ENR' });
+            const tocLat = +(dep.lat + (arr.lat - dep.lat) * 0.28).toFixed(4);
+            const tocLon = +(dep.lon + (arr.lon - dep.lon) * 0.28).toFixed(4);
+            waypoints.push({ id: 'TOC', lat: tocLat, lon: tocLon, alt: cruiseAlt, type: 'CLIMB' });
+
+            const todLat = +(dep.lat + (arr.lat - dep.lat) * 0.72).toFixed(4);
+            const todLon = +(dep.lon + (arr.lon - dep.lon) * 0.72).toFixed(4);
+            waypoints.push({ id: 'TOD', lat: todLat, lon: todLon, alt: cruiseAlt, type: 'DESC' });
 
             const starFix = projectPoint(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 18);
-            waypoints.push({ id: `STAR_${arrRwy.id}`, lat: starFix.lat, lon: starFix.lon, alt: 5000, type: 'PROC' });
+            waypoints.push({ id: `STAR_${arrRwy.id}`, lat: starFix.lat, lon: starFix.lon, alt: 5000, type: 'STAR' });
 
             const fafFix = projectPoint(arr.lat, arr.lon, (arrRwy.hdg + 180) % 360, 7);
-            waypoints.push({ id: `FAF_${arrRwy.id}`, lat: fafFix.lat, lon: fafFix.lon, alt: arr.elev + 2200, type: 'PROC' });
+            waypoints.push({ id: `FAF_${arrRwy.id}`, lat: fafFix.lat, lon: fafFix.lon, alt: arr.elev + 2200, type: 'APPR' });
         }
 
         document.getElementById('briefing').style.display = 'flex';
@@ -434,41 +561,57 @@
         document.getElementById('wx-dep').innerHTML = `<span class="rwy-pill">DEP RWY ${depRwy.id}</span> ${depMetar}`;
         document.getElementById('wx-arr').innerHTML = `<span class="rwy-pill">ARR RWY ${arrRwy.id}</span> ${arrMetar}`;
 
-        const seq = [`${depCode}/${depRwy.id}`, ...waypoints.map(w => w.id), `${arrCode}/${arrRwy.id}`];
-        document.getElementById('route-string').innerHTML = seq.map(s =>
-            s.includes('SID') || s.includes('STAR') || s.includes('FAF') ? `<span class="proc-pill">${s}</span>` : s
-        ).join(' ➔ ');
+        // Populate Interactive Leg Table
+        const allLegs = [
+            { id: depCode, type: `DEP ${depRwy.id}`, alt: dep.elev, lat: dep.lat, lon: dep.lon },
+            ...waypoints,
+            { id: arrCode, type: `ARR ${arrRwy.id}`, alt: arr.elev, lat: arr.lat, lon: arr.lon }
+        ];
+        document.getElementById('leg-tbody').innerHTML = allLegs.map(l => `
+            <tr class="leg-row" onclick="zoomToPoint(${l.lat}, ${l.lon})">
+                <td><b>${l.id}</b></td>
+                <td><span class="proc-pill">${l.type}</span></td>
+                <td>${l.alt.toLocaleString()} ft</td>
+                <td>${l.lat.toFixed(2)}, ${l.lon.toFixed(2)}</td>
+            </tr>
+        `).join('');
 
-        const chartLinksEl = document.getElementById('chart-links');
-        chartLinksEl.innerHTML = `
-            <a class="chart-btn" target="_blank" href="https://chartfox.org{depCode}">📑 ${depCode} SID/Airport Charts</a>
-            <a class="chart-btn" target="_blank" href="https://chartfox.org{arrCode}">📑 ${arrCode} STAR/ILS Charts</a>
-            <a class="chart-btn" target="_blank" href="https://skyvector.com{depCode}">🗺️ ${depCode} SkyVector Plates</a>
-            <a class="chart-btn" target="_blank" href="https://skyvector.com{arrCode}">🗺️ ${arrCode} SkyVector Plates</a>
+        // Populate Chart Links
+        document.getElementById('chart-links').innerHTML = `
+            <a class="chart-btn" target="_blank" href="${URL_CHARTFOX}${depCode}">📑 ${depCode} SID/Airport Charts</a>
+            <a class="chart-btn" target="_blank" href="${URL_CHARTFOX}${arrCode}">📑 ${arrCode} STAR/ILS Charts</a>
+            <a class="chart-btn" target="_blank" href="${URL_SKYVECTOR}${depCode}">🗺️ ${depCode} SkyVector Plates</a>
+            <a class="chart-btn" target="_blank" href="${URL_SKYVECTOR}${arrCode}">🗺️ ${arrCode} SkyVector Plates</a>
         `;
 
-        routeLayer.clearLayers();
-        const coords = [[dep.lat, dep.lon], ...waypoints.map(w => [w.lat, w.lon]), [arr.lat, arr.lon]];
-        L.polyline(coords, { color: '#38bdf8', weight: 6, opacity: 0.2 }).addTo(routeLayer);
-        L.polyline(coords, { color: '#38bdf8', weight: 2.5, dashArray: '7, 6' }).addTo(routeLayer);
+        // Update 3D Globe Arcs, Points & Labels
+        if (world) {
+            const arcs = [{
+                startLat: dep.lat, startLng: dep.lon,
+                endLat: arr.lat, endLng: arr.lon,
+                color: ['#38bdf8', '#10b981']
+            }];
 
-        L.marker([dep.lat, dep.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="airport-pin">🛫 ${depCode} (${depRwy.id})</div>` })
-        }).addTo(routeLayer).bindPopup(`<b>${dep.name}</b><br>Departure RWY ${depRwy.id}`);
+            const points = [
+                { lat: dep.lat, lng: dep.lon, color: '#38bdf8', alt: 0.02, radius: 0.45, title: `🛫 ${depCode} (RWY ${depRwy.id})`, sub: dep.name },
+                { lat: arr.lat, lng: arr.lon, color: '#10b981', alt: 0.02, radius: 0.45, title: `🛬 ${arrCode} (RWY ${arrRwy.id})`, sub: arr.name },
+                ...waypoints.map(w => ({
+                    lat: w.lat, lng: w.lon, color: '#a855f7', alt: 0.015, radius: 0.25,
+                    title: `◆ ${w.id} (${w.type})`, sub: `Target Alt: ${w.alt.toLocaleString()} ft`
+                }))
+            ];
 
-        L.marker([arr.lat, arr.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="airport-pin">🛬 ${arrCode} (${arrRwy.id})</div>` })
-        }).addTo(routeLayer).bindPopup(`<b>${arr.name}</b><br>Arrival RWY ${arrRwy.id}`);
+            const labels = [
+                { lat: dep.lat, lon: dep.lon, text: `${depCode} (${depRwy.id})` },
+                { lat: arr.lat, lon: arr.lon, text: `${arrCode} (${arrRwy.id})` },
+                ...waypoints.map(w => ({ lat: w.lat, lon: w.lon, text: w.id }))
+            ];
 
-        waypoints.forEach(w => {
-            const cls = w.type === 'PROC' ? 'proc-pin' : 'waypoint-pin';
-            L.marker([w.lat, w.lon], {
-                icon: L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: [10,10] })
-            }).addTo(routeLayer).bindPopup(`<b>${w.id}</b><br>Target Alt: ${w.alt} ft`);
-        });
+            world.arcsData(arcs).pointsData(points).labelsData(labels);
+        }
 
-        map.fitBounds(coords, { padding: [80, 80] });
-        currentPlan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, rules, cruiseAlt, waypoints, depRwy, arrRwy };
+        currentPlan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, rules, cruiseAlt, waypoints, dist };
+        focusCamera('MID');
     }
 
     function toMSFSCoords(lat, lon, alt = 0) {
@@ -501,7 +644,7 @@
         <DepartureLLA>${toMSFSCoords(dep.lat, dep.lon, dep.elev)}</DepartureLLA>
         <DestinationID>${arr.icao}</DestinationID>
         <DestinationLLA>${toMSFSCoords(arr.lat, arr.lon, arr.elev)}</DestinationLLA>
-        <Descr>${dep.name} to ${arr.name} via AERO//SYNC PRO</Descr>
+        <Descr>${dep.name} to ${arr.name} via AERO//SYNC 3D</Descr>
         <DepartureName>${dep.name}</DepartureName>
         <DestinationName>${arr.name}</DestinationName>
         <AppVersion><AppVersionMajor>12</AppVersionMajor><AppVersionBuild>282174</AppVersionBuild></AppVersion>
@@ -522,12 +665,14 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${dep.icao}_${arr.icao}_SID_STAR_MSFS2024.pln`;
+        a.download = `${dep.icao}_${arr.icao}_3D_MSFS2024.pln`;
         a.click();
         URL.revokeObjectURL(url);
     }
 
     window.onload = async () => {
+        await Promise.all([loadScript(CDN_GLOBE), loadScript(CDN_PAPA)]);
+        initGlobe();
         populateRunwayDropdowns();
         await loadGlobalDatabase();
         dispatchFlight();

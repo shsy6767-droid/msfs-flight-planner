@@ -140,14 +140,18 @@
 
         /* Crisp Map Markers */
         .map-badge {
-            background: #0f172a; color: #fff; border: 2px solid #38bdf8; padding: 2px 6px;
-            border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 800;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.4); white-space: nowrap;
+            background: #0f172a; color: #fff; border: 2px solid #0284c7; padding: 3px 7px;
+            border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 800;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.35); white-space: nowrap;
         }
-        .wpt-badge {
-            background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid #94a3b8; padding: 1px 5px;
-            border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700;
-            white-space: nowrap;
+        .wpt-dot {
+            width: 8px; height: 8px; background: #0284c7; border: 2px solid #fff; border-radius: 50%;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+        .wpt-label {
+            background: rgba(15, 23, 42, 0.85); color: #f8fafc; padding: 1px 5px; border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 700;
+            white-space: nowrap; margin-top: 2px;
         }
         .hidden { display: none !important; }
     </style>
@@ -330,15 +334,21 @@
     const LEAFLET_CSS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
     const LEAFLET_JS = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
     const PAPA_JS = ['https:/', 'unpkg.com', 'papaparse@5.4.1', 'papaparse.min.js'].join('/');
-    const TILE_LIGHT = ['https:/', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
-    const TILE_DARK = ['https:/', '{s}.basemaps.cartocdn.com', 'dark_all', '{z}', '{x}', '{y}{r}.png'].join('/');
+
+    // Keyless Clean Light & Dark Map Tiles (Esri World Gray Canvas + Carto Dark)
+    const TILE_LIGHT = ['https:/', 'arcgisonline.com', 'ArcGIS', 'rest', 'services', 'Canvas', 'World_Light_Gray_Base', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+    const TILE_LIGHT_LABELS = ['https:/', 'arcgisonline.com', 'ArcGIS', 'rest', 'services', 'Canvas', 'World_Light_Gray_Reference', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+    const TILE_DARK = ['https:/', 'arcgisonline.com', 'ArcGIS', 'rest', 'services', 'Canvas', 'World_Dark_Gray_Base', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+    const TILE_DARK_LABELS = ['https:/', 'arcgisonline.com', 'ArcGIS', 'rest', 'services', 'Canvas', 'World_Dark_Gray_Reference', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+
     const URL_APTS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'airports.csv'].join('/');
     const URL_RWYS = ['https:/', 'davidmegginson.github.io', 'ourairports-data', 'runways.csv'].join('/');
     const URL_METAR = ['https:/', 'metar.vatsim.net', 'metar.php?id='].join('/');
     const URL_CHARTFOX = ['https:/', 'chartfox.org', ''].join('/');
     const URL_SKYVECTOR = ['https:/', 'skyvector.com', 'airport', ''].join('/');
+    const URL_VATSIM = ['https:/', 'my.vatsim.net', 'pilots', 'flightplan?departure='].join('/');
 
-    let map, tileLayer, routeLayer;
+    let map, baseLayer, labelLayer, routeLayer;
     let isDark = false;
     let unit = 'KG';
     let rwyTab = 'DEP';
@@ -368,7 +378,10 @@
         isDark = !isDark;
         document.body.classList.toggle('dark', isDark);
         document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙';
-        if (tileLayer) tileLayer.setUrl(isDark ? TILE_DARK : TILE_LIGHT);
+        if (baseLayer && labelLayer) {
+            baseLayer.setUrl(isDark ? TILE_DARK : TILE_LIGHT);
+            labelLayer.setUrl(isDark ? TILE_DARK_LABELS : TILE_LIGHT_LABELS);
+        }
     }
 
     function toggleCard(id) {
@@ -496,14 +509,12 @@
 
         plan = { dep: { icao: depCode, ...dep }, arr: { icao: arrCode, ...arr }, acCode, ac, rules, cruiseAlt, dist, eteHours, depMetar, arrMetar, depWind, arrWind, depRwy, arrRwy, waypoints };
 
-        // Update Top Strip
         document.getElementById('sum-route').innerText = `${depCode} ➔ ${arrCode}`;
         document.getElementById('sum-rules').innerText = rules;
         document.getElementById('sum-ac').innerText = acCode;
         document.getElementById('sum-ete').innerText = `${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`;
         document.getElementById('sum-dist').innerText = `${dist} NM`;
 
-        // Update Weather & Charts
         document.getElementById('wx-dep-id').innerText = `🛫 ${depCode}`;
         document.getElementById('wx-arr-id').innerText = `🛬 ${arrCode}`;
         document.getElementById('wx-dep-raw').innerText = depMetar;
@@ -515,12 +526,10 @@
             <a class="chart-link" target="_blank" href="${URL_SKYVECTOR}${arrCode}">🗺️ ${arrCode} Plates</a>
         `;
 
-        // Update Route String & VATSIM Link
         const routeStr = [depCode, ...waypoints.map(w => w.id), arrCode].join(' ');
         document.getElementById('route-string').innerText = routeStr;
-        document.getElementById('vatsim-btn').href = `https://vatsim.net{depCode}&arrival=${arrCode}&route=${encodeURIComponent(routeStr)}`;
+        document.getElementById('vatsim-btn').href = `${URL_VATSIM}${depCode}&arrival=${arrCode}&route=${encodeURIComponent(routeStr)}`;
 
-        // Update Runway Tabs & Load Card
         document.getElementById('tab-dep').innerText = depCode;
         document.getElementById('tab-arr').innerText = arrCode;
         const paxSlider = document.getElementById('pax-slider');
@@ -564,14 +573,12 @@
         const opp = String(((Math.round(rwy.hdg / 10) + 18 - 1) % 36) + 1).padStart(2, '0');
         document.getElementById('rwy-svg-box').innerHTML = `
             <svg width="240" height="140" viewBox="0 0 240 140">
-                <!-- Wind Flow Lines -->
                 <g transform="rotate(${wind.dir}, 120, 70)" opacity="0.35">
-                    <line x1="60" y1="20" x2="60" y2="120" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="120" y1="15" x2="120" y2="125" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <line x1="180" y1="20" x2="180" y2="120" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
-                    <polygon points="120,128 115,118 125,118" fill="#38bdf8"/>
+                    <line x1="60" y1="20" x2="60" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
+                    <line x1="120" y1="15" x2="120" y2="125" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
+                    <line x1="180" y1="20" x2="180" y2="120" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4"/>
+                    <polygon points="120,128 115,118 125,118" fill="#0284c7"/>
                 </g>
-                <!-- Runway Strip -->
                 <g transform="rotate(${rwy.hdg}, 120, 70)">
                     <rect x="108" y="18" width="24" height="104" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
                     <line x1="120" y1="36" x2="120" y2="104" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 6"/>
@@ -619,24 +626,26 @@
         const { dep, arr, waypoints, depRwy, arrRwy } = plan;
         const pts = [[dep.lat, dep.lon], ...waypoints.map(w => [w.lat, w.lon]), [arr.lat, arr.lon]];
 
-        L.polyline(pts, { color: '#0284c7', weight: 6, opacity: 0.25 }).addTo(routeLayer);
+        L.polyline(pts, { color: '#0284c7', weight: 6, opacity: 0.22 }).addTo(routeLayer);
         L.polyline(pts, { color: '#0284c7', weight: 3, dashArray: '7, 6' }).addTo(routeLayer);
 
+        // Offset Departure & Arrival Badges Cleanly so They Never Collide
         L.marker([dep.lat, dep.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge">${dep.icao} (${depRwy.id})</div>`, iconAnchor: [30, 12] })
+            icon: L.divIcon({ className: '', html: `<div class="map-badge">${dep.icao} (${depRwy.id})</div>`, iconAnchor: [-8, 12] })
         }).addTo(routeLayer);
 
         L.marker([arr.lat, arr.lon], {
-            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">${arr.icao} (${arrRwy.id})</div>`, iconAnchor: [30, 12] })
+            icon: L.divIcon({ className: '', html: `<div class="map-badge" style="border-color:#10b981;">${arr.icao} (${arrRwy.id})</div>`, iconAnchor: [78, 12] })
         }).addTo(routeLayer);
 
+        // Clean Small Waypoint Dots with Hover Tooltips
         waypoints.forEach(w => {
             L.marker([w.lat, w.lon], {
-                icon: L.divIcon({ className: '', html: `<div class="wpt-badge">${w.id}</div>`, iconAnchor: [20, 8] })
-            }).addTo(routeLayer);
+                icon: L.divIcon({ className: '', html: `<div class="wpt-dot"></div>`, iconAnchor: [4, 4] })
+            }).addTo(routeLayer).bindTooltip(`${w.id} (${w.alt} ft)`, { direction: 'top', offset: [0, -4] });
         });
 
-        map.fitBounds(pts, { paddingTopLeft: [340, 110], paddingBottomRight: [340, 110] });
+        map.fitBounds(pts, { paddingTopLeft: [360, 120], paddingBottomRight: [340, 120] });
     }
 
     function toMSFSCoords(lat, lon, alt = 0) {
@@ -686,7 +695,8 @@
         loadCSS(LEAFLET_CSS);
         await Promise.all([loadScript(LEAFLET_JS), loadScript(PAPA_JS)]);
         map = L.map('map', { zoomControl: false }).setView([53.4, -4.0], 7);
-        tileLayer = L.tileLayer(TILE_LIGHT, { attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+        baseLayer = L.tileLayer(TILE_LIGHT, { attribution: '© Esri, OpenStreetMap' }).addTo(map);
+        labelLayer = L.tileLayer(TILE_LIGHT_LABELS).addTo(map);
         routeLayer = L.layerGroup().addTo(map);
         await loadGlobalDB();
         buildPlan('EGCC', 'EIDW', 'A320neo', 'IFR');
